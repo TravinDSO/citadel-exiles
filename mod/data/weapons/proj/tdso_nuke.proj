@@ -1,0 +1,57 @@
+{
+	"id":"tdso_nuke",
+	"specClass":"missile",
+	"missileType":"MISSILE",
+	# placeholder art: vanilla torpedo sprite, referenced by path (not copied)
+	"sprite":"graphics/missiles/missile_torpedo.png",
+	"size":[16,28],
+	"center":[8,14],
+	"collisionRadius":24,
+	"collisionClass":"MISSILE_FF",
+	"explosionColor":[255,220,160,255],	# purely visual
+	"explosionRadius":1200,				# purely visual
+	"explosionSpec":{"duration":0.1f,
+					 "radius":600,
+					 "coreRadius":300,	# full damage inside the core, falling off to the radius
+					 "collisionClass":HITS_SHIPS_AND_ASTEROIDS,
+					 "collisionClassByFighter":HITS_SHIPS_AND_ASTEROIDS,
+					 "particleSizeMin":8.0,
+					 "particleSizeRange":6.0,
+					 "particleDuration":2.5,
+					 "particleCount":400,
+					 "particleColor":[255,230,180,255],
+					 "explosionColor":[255,200,120,255],
+					 "detailedExplosionFlashColorFringe":[255,160,80,255],
+					 "detailedExplosionFlashRadius":1400,
+					 "useDetailedExplosion":true
+					 },
+	"flameoutTime":3,
+	"armingTime":1.0,
+	"noEngineGlowTime":0.5,
+	"fadeTime":0.5,
+	"engineSpec":{"turnAcc":60,
+				  "turnRate":30,
+				  "acc":120,
+				  "dec":60},
+	"engineSlots":[{"id":"ES1",
+					"loc":[-14, 0],
+					"style":"CUSTOM",
+					"styleSpec":{
+						"mode":"QUAD_STRIP",
+						"engineColor":[255,200,120,255],
+						"contrailDuration":3,
+						"contrailWidthMult":2,
+						"contrailWidthAddedFractionAtEnd":1,
+						"contrailMinSeg":5,
+						"contrailMaxSpeedMult":0f,
+						"contrailAngularVelocityMult":0.5f,
+						"contrailSpawnDistMult":0f,
+						"contrailColor":[255,180,100,60],
+						"glowSizeMult":3,
+						"glowAlternateColor":[255,120,0,255],
+						"type":"GLOW"
+					},
+					"width":14.0,
+					"length":100.0,
+					"angle":180.0}]
+}

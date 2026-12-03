@@ -1,0 +1,5 @@
+Test bed for the Citadel-class battle carrier.
+
+The Citadel has no shield. Hold the center, keep your fighters cycling, and let the flak batteries thin out incoming missiles. The nuclear torpedoes hit friend and foe alike: do not fire them into a melee.
+
+Watch how much hull and armor you have left at the end. That is the number this mission is here to test.

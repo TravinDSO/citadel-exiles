@@ -1,0 +1,248 @@
+package com.tdso.supercapitals.campaign;
+
+import com.fs.starfarer.api.EveryFrameScript;
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.CargoAPI;
+import com.fs.starfarer.api.campaign.PersistentUIDataAPI;
+import com.fs.starfarer.api.characters.AbilityPlugin;
+import com.fs.starfarer.api.impl.campaign.ids.Commodities;
+import com.fs.starfarer.api.util.Misc;
+
+/**
+ * Runs the Citadel's campaign systems whenever it is in the player fleet:
+ * hyperspace drag, jump-drive charging, mining yield, scout tracking and granting the abilities.
+ * Saved with the game; re-added on load by the mod plugin if missing.
+ */
+public class CitadelCampaignScript implements EveryFrameScript {
+
+    private float dayAccumulator = 0f;
+
+    public boolean isDone() {
+        return false;
+    }
+
+    public boolean runWhilePaused() {
+        return false;
+    }
+
+    public void advance(float amount) {
+        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        if (fleet == null) return;
+        CitadelOps ops = CitadelOps.get();
+        float days = Global.getSector().getClock().convertToDays(amount);
+
+        ScoutMission.track(ops, days);
+        if (CitadelOps.findCitadel(fleet) == null) return;
+
+        if (!ops.briefingShown && Restoration.get() != null) maybeShowBriefing(ops, amount);
+
+        // Rebooted from her wreck: limping, dark, nothing else works until her systems are back online.
+        if (ops.terminal) {
+            com.tdso.supercapitals.campaign.wreck.Terminal.advance(fleet, ops, days);
+            dayAccumulator += days;
+            if (dayAccumulator >= 1f) {
+                dayAccumulator -= 1f;
+                daily(fleet, ops);
+            }
+            return;
+        }
+
+        // The Citadel is built for its own jump drive, not hyperspace currents.
+        if (fleet.isInHyperspace()) {
+            fleet.getStats().addTemporaryModMult(0.1f, "tdso_hyper_crawl", "Citadel: hyperspace drag",
+                    CitadelOps.HYPER_BURN_MULT, fleet.getStats().getFleetwideMaxBurnMod());
+        }
+
+        if (!ops.isCharged() && CitadelOps.chargeBlocker(fleet) == null) {
+            ops.jumpCharge = Math.min(CitadelOps.CHARGE_DAYS, ops.jumpCharge + days);
+            int quarter = (int) Math.floor(ops.chargeFraction() * 4f);
+            if (quarter >= 1 && quarter <= 3 && quarter > ops.chargeQuarterAnnounced) {
+                ops.chargeQuarterAnnounced = quarter;
+                String extra = quarter == 1 ? " Emergency jumps are possible, with a high chance of falling short." : "";
+                Global.getSector().getCampaignUI().addMessage("Jump drive " + (quarter * 25) + "% charged." + extra,
+                        Misc.getHighlightColor());
+            }
+            if (ops.isCharged() && !ops.chargeAnnounced) {
+                ops.chargeAnnounced = true;
+                Global.getSector().getCampaignUI().addMessage(
+                        "Jump drive charged. The Citadel can jump to any system within the red line.",
+                        Misc.getPositiveHighlightColor());
+            }
+        }
+
+        CrewDuties.applyCrewCut(fleet, ops);
+        CrewDuties.mineContinuously(fleet, ops, days);
+
+        if (picketWorking(fleet)) {
+            fleet.getStats().addTemporaryModPercent(0.1f, "tdso_picket", "Citadel picket screen",
+                    CitadelOps.PICKET_SENSOR_PERCENT * picketStrength(fleet), fleet.getStats().getSensorRangeMod());
+        }
+
+        dayAccumulator += days;
+        if (dayAccumulator < 1f) return;
+        dayAccumulator -= 1f;
+        daily(fleet, ops);
+    }
+
+    private void daily(CampaignFleetAPI fleet, CitadelOps ops) {
+        grantAbilities(false);
+        RedLineIntel.ensure();
+        CrewDuties.daily(fleet, ops);
+        picketUpkeep(fleet);
+    }
+
+    /** Share of the air group available for picket duty: online bays out of all bays. */
+    public static float picketStrength(CampaignFleetAPI fleet) {
+        com.fs.starfarer.api.fleet.FleetMemberAPI c = CitadelOps.findCitadel(fleet);
+        if (c == null) return 0f;
+        int bays = Math.max(1, c.getHullSpec().getFighterBays());
+        Restoration r = Restoration.forMember(c.getId());
+        int offline = r == null ? 0 : r.offlineBays();
+        return Math.max(0f, (bays - offline) / (float) bays);
+    }
+
+    public static boolean picketWorking(CampaignFleetAPI fleet) {
+        AbilityPlugin picket = fleet.getAbility(CitadelOps.ABILITY_PICKET);
+        CitadelOps ops = CitadelOps.peek();
+        if (ops != null && ops.terminal) return false;
+        return picket != null && picket.isActive() && !fleet.isInHyperspace() && CitadelOps.holdingStill(fleet);
+    }
+
+    private void picketUpkeep(CampaignFleetAPI fleet) {
+        if (!picketWorking(fleet)) return;
+        CargoAPI cargo = fleet.getCargo();
+        if (cargo.getSupplies() < CitadelOps.PICKET_SUPPLIES_PER_DAY) {
+            AbilityPlugin picket = fleet.getAbility(CitadelOps.ABILITY_PICKET);
+            if (picket != null) picket.deactivate();
+            Global.getSector().getCampaignUI().addMessage("Picket screen recalled: no supplies.",
+                    Misc.getNegativeHighlightColor());
+            return;
+        }
+        cargo.removeSupplies(CitadelOps.PICKET_SUPPLIES_PER_DAY);
+    }
+
+    /** Real seconds spent in the live campaign since this script was loaded; not saved. */
+    private transient float liveSeconds = 0f;
+
+    /**
+     * The XO's briefing popup. The game also advances campaign scripts while a save is still loading
+     * (title screen, no campaign UI yet), and opening a dialog then crashes, so wait until the campaign
+     * screen has been live for a couple of seconds, and never let a failure here take the game down.
+     */
+    private void maybeShowBriefing(CitadelOps ops, float amount) {
+        if (Global.getCurrentState() != com.fs.starfarer.api.GameState.CAMPAIGN) {
+            liveSeconds = 0f;
+            return;
+        }
+        if (Global.getSector().isInNewGameAdvance()) return;
+        liveSeconds += amount;
+        if (liveSeconds < 2f) return;
+        if (Global.getSector().getCampaignUI().isShowingDialog()
+                || Global.getSector().getCampaignUI().getCurrentCoreTab() != null) return;
+        try {
+            BriefingIntel.add();
+            Global.getSector().getCampaignUI().showMessageDialog(BriefingIntel.POPUP);
+            ops.briefingShown = true;
+        } catch (Throwable t) {
+            ops.briefingShown = true; // the briefing is still on the Intel screen
+            Global.getLogger(CitadelCampaignScript.class).warn("tdso: could not show the briefing popup", t);
+        }
+    }
+
+    public static boolean isMining(CampaignFleetAPI fleet) {
+        CitadelOps ops = CitadelOps.peek();
+        return ops != null && CitadelOps.DUTY_MINING.equals(ops.duty());
+    }
+
+    /** Number of ability bars to search (vanilla has five, switched with PREV/NEXT). */
+    private static final int ABILITY_BARS = 5;
+
+    /**
+     * Gives the player the Citadel's abilities, and makes sure each one is on some ability bar:
+     * if it isn't on any bar, it goes into the first empty slot on any bar. Safe to call often.
+     */
+    public static void grantAbilities(boolean placeAlways) {
+        if (!CitadelOps.playerHasCitadel()) return;
+        String[] ids = {CitadelOps.ABILITY_JUMP, CitadelOps.ABILITY_SCOUT, CitadelOps.ABILITY_DUTY,
+                CitadelOps.ABILITY_PICKET};
+        boolean added = false;
+        for (String id : ids) {
+            if (!Global.getSector().getCharacterData().getAbilities().contains(id)) {
+                Global.getSector().getCharacterData().addAbility(id);
+                added = true;
+            }
+        }
+        retireMiningToggle();
+        if (!added && !placeAlways) return;
+        try {
+            placeOnBars(ids);
+        } catch (Throwable t) {
+            Global.getLogger(CitadelCampaignScript.class).warn("tdso: could not place abilities on the bar", t);
+        }
+    }
+
+    /** v0.9: the Mining Run toggle became a Crew Duty. Take the old button off the player. */
+    private static void retireMiningToggle() {
+        String old = CitadelOps.ABILITY_MINING;
+        if (!Global.getSector().getCharacterData().getAbilities().contains(old)) return;
+        try {
+            AbilityPlugin a = Global.getSector().getPlayerFleet().getAbility(old);
+            if (a != null && a.isActive()) a.deactivate();
+            PersistentUIDataAPI.AbilitySlotsAPI bars = Global.getSector().getUIData().getAbilitySlotsAPI();
+            int original = bars.getCurrBarIndex();
+            for (int b = 0; b < ABILITY_BARS; b++) {
+                bars.setCurrBarIndex(b);
+                for (PersistentUIDataAPI.AbilitySlotAPI slot : bars.getCurrSlotsCopy()) {
+                    if (old.equals(slot.getAbilityId())) slot.setAbilityId(null);
+                    if (old.equals(slot.getInHyperAbilityId())) slot.setInHyperAbilityId(null);
+                }
+            }
+            bars.setCurrBarIndex(original);
+        } catch (Throwable t) {
+            Global.getLogger(CitadelCampaignScript.class).warn("tdso: could not clear the old mining button", t);
+        }
+        Global.getSector().getCharacterData().removeAbility(old);
+        Global.getLogger(CitadelCampaignScript.class).info("tdso: retired the Mining Run toggle (now a Crew Duty)");
+    }
+
+    private static boolean isEmpty(String s) {
+        return s == null || s.isEmpty();
+    }
+
+    private static void placeOnBars(String[] ids) {
+        PersistentUIDataAPI.AbilitySlotsAPI bars = Global.getSector().getUIData().getAbilitySlotsAPI();
+        int original = bars.getCurrBarIndex();
+        try {
+            java.util.Set<String> placed = new java.util.HashSet<>();
+            for (int b = 0; b < ABILITY_BARS; b++) {
+                bars.setCurrBarIndex(b);
+                for (PersistentUIDataAPI.AbilitySlotAPI slot : bars.getCurrSlotsCopy()) {
+                    if (slot.getAbilityId() != null) placed.add(slot.getAbilityId());
+                    if (slot.getInHyperAbilityId() != null) placed.add(slot.getInHyperAbilityId());
+                }
+            }
+            for (String id : ids) {
+                if (placed.contains(id)) continue;
+                boolean done = false;
+                for (int b = 0; b < ABILITY_BARS && !done; b++) {
+                    bars.setCurrBarIndex(b);
+                    for (PersistentUIDataAPI.AbilitySlotAPI slot : bars.getCurrSlotsCopy()) {
+                        if (isEmpty(slot.getAbilityId()) && isEmpty(slot.getInHyperAbilityId())) {
+                            slot.setAbilityId(id);
+                            Global.getLogger(CitadelCampaignScript.class).info("tdso: put ability " + id
+                                    + " on ability bar " + (b + 1) + ", slot " + slot.getSlotId());
+                            done = true;
+                            break;
+                        }
+                    }
+                }
+                if (!done) {
+                    Global.getLogger(CitadelCampaignScript.class).warn("tdso: no empty ability slot for " + id);
+                }
+            }
+        } finally {
+            bars.setCurrBarIndex(original);
+        }
+    }
+}

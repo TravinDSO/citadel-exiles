@@ -1,0 +1,15 @@
+{
+	"baseHullId":"kite",
+	"skinHullId":"tdso_lifeboat",
+	"hullName":"Citadel Lifeboat",
+	"descriptionId":"tdso_lifeboat",
+	"spriteName":"graphics/ships/aeroshuttle/aeroshuttle_original.png",
+	"baseValueMult":0.2,
+	"removeWeaponSlots":["WS 001","WS 002","WS 003"],
+	"removeEngineSlots":[],
+	"removeBuiltInMods":[],
+	"removeBuiltInWeapons":[],
+	"builtInMods":["tdso_lifeboat"],
+	"tags":["no_dealer","no_drop","no_bp_drop","no_derelict","hide_in_codex"],
+	"builtInWeapons":{},
+}

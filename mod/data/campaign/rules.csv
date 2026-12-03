@@ -1,0 +1,23 @@
+id,trigger,conditions,script,text,options,notes
+tdsoWormholeStart,AddNewGameChoices,,"SetTooltip tdsoWormhole ""You are not from here. A wormhole accident threw the Citadel-class battle carrier across the stars and into the Persean Sector, alone.\n\nThe ship is badly damaged: armor at 45%, most fighter bays and key subsystems offline, and just short of minimum crew. Crews can restore her with supplies and heavy machinery; the complex systems need a dock.\n\nHard start.""",,9:tdsoWormhole:A stranded commander. A wounded battle carrier. A wormhole that went wrong. (hard),
+tdsoWormholePicked,NewGameOptionSelected,$option == tdsoWormhole,"NGCAddShip tdso_citadel_Standard
+FireAll TdsoWormholeDifficulty","The wormhole spat you out somewhere on the fringe. Half the decks are dark. Damage control reports the armor at less than half strength, fourteen fighter bays wrecked, and the Siege Drive, the nuclear tubes and the extended missile racks offline.
+
+Nobody here has heard of your people. You are on your own.",,
+tdsoWormholeDifficulty,TdsoWormholeDifficulty,,"SetTooltip tdsoWormholeNormal ""Default settings balanced for a challenging experience.""
+SetTooltip tdsoWormholeEasy ""- Your ships take 25% less damage\n- Sensor range increased by 500 units\n- Salvage increased by 50%""",Select the campaign difficulty level.,"0:tdsoWormholeNormal:Normal
+1:tdsoWormholeEasy:Easy",
+tdsoWormholeNormalPicked,NewGameOptionSelected,$option == tdsoWormholeNormal,"NGCSetDifficulty normal
+$ngcSkipTutorial = true
+NGCAddCharacterPoints 1
+NGCSetStartingLocation Corvus -2500 3000
+NGCAddStandardStartingScript
+TdsoWormholeStartCMD
+NGCDone",,,
+tdsoWormholeEasyPicked,NewGameOptionSelected,$option == tdsoWormholeEasy,"NGCSetDifficulty easy
+$ngcSkipTutorial = true
+NGCAddCharacterPoints 1
+NGCSetStartingLocation Corvus -2500 3000
+NGCAddStandardStartingScript
+TdsoWormholeStartCMD
+NGCDone",,,

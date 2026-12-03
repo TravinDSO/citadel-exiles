@@ -1,0 +1,476 @@
+package com.tdso.supercapitals.campaign;
+
+import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
+import com.fs.starfarer.api.campaign.CampaignTerrainAPI;
+import com.fs.starfarer.api.campaign.CampaignTerrainPlugin;
+import com.fs.starfarer.api.campaign.PlanetAPI;
+import com.fs.starfarer.api.campaign.SectorAPI;
+import com.fs.starfarer.api.campaign.StarSystemAPI;
+import com.fs.starfarer.api.fleet.FleetMemberAPI;
+import com.fs.starfarer.api.impl.campaign.ids.Tags;
+import com.fs.starfarer.api.impl.campaign.terrain.AsteroidBeltTerrainPlugin;
+import com.fs.starfarer.api.impl.campaign.terrain.AsteroidFieldTerrainPlugin;
+import com.fs.starfarer.api.impl.campaign.terrain.BaseRingTerrain;
+import com.fs.starfarer.api.impl.campaign.terrain.RingSystemTerrainPlugin;
+import com.fs.starfarer.api.impl.campaign.terrain.StarCoronaTerrainPlugin;
+import com.fs.starfarer.api.util.Misc;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Campaign state and rules for the Citadel's own systems: the red-line jump drive, scouts and
+ * mining runs. Saved in persistent data (XStream): keep class and field names stable.
+ */
+public class CitadelOps {
+
+    public static final String PERSIST_KEY = "tdso_citadel_ops";
+    public static final String HULL_ID = "tdso_citadel";
+
+    public static final String ABILITY_JUMP = "tdso_red_line_jump";
+    public static final String ABILITY_SCOUT = "tdso_launch_scout";
+    /** Replaced by Crew Duty in v0.9; the spec stays so older saves load. */
+    public static final String ABILITY_MINING = "tdso_mining_run";
+    public static final String ABILITY_DUTY = "tdso_crew_duty";
+    public static final String ABILITY_PICKET = "tdso_picket_screen";
+
+    // Crew duties: the crews do one of these each day.
+    public static final String DUTY_REPAIRS = "repairs";
+    public static final String DUTY_MINING = "mining";
+    public static final String DUTY_SKIMMING = "skimming";
+    public static final String DUTY_DRILLS = "drills";
+    public static final String DUTY_FABRICATION = "fabrication";
+    public static final String DUTY_SURVEY = "survey";
+    public static final String DUTY_REFINE_SUPPLIES = "refine_supplies";
+    public static final String DUTY_REFINE_MACHINERY = "refine_machinery";
+    public static final String[] DUTIES = {DUTY_REPAIRS, DUTY_MINING, DUTY_SKIMMING, DUTY_DRILLS,
+            DUTY_FABRICATION, DUTY_SURVEY, DUTY_REFINE_SUPPLIES, DUTY_REFINE_MACHINERY};
+
+    /** Holding position: about burn 1. Used by duties that need the fleet to stay put. */
+    public static final float HOLD_MAX_BURN = 1.5f;
+
+    // Fuel skimming
+    public static final float SKIM_GAS_GIANT_PER_DAY = 15f;
+    public static final float SKIM_STAR_PER_DAY = 8f;
+    public static final float SKIM_GAS_GIANT_RANGE = 500f;
+
+    // Readiness drills
+    public static final float DRILL_CR_PER_DAY = 0.02f;
+    public static final float DRILL_SUPPLIES_PER_DAY = 4f;
+
+    // Fabrication: spare airframes used up in battle for faster fighter refits
+    public static final float FAB_DAYS_PER_PACK = 3f;
+    public static final float FAB_SUPPLIES_PER_PACK = 3f;
+    public static final float FAB_MACHINERY_PER_PACK = 1f;
+    public static final int AIRFRAMES_MAX = 10;
+    public static final int AIRFRAMES_PER_BATTLE = 2;
+    public static final float AIRFRAME_REFIT_TIME_MULT = 0.65f;
+    public static final float AIRFRAME_REPLACEMENT_DECREASE_MULT = 0.5f;
+
+    // Survey prep: three stages in order, each longer than the last. Days are at full fleet readiness;
+    // a fleet below its maximum CR works slower (see fleetReadiness), never slower than SURVEY_MIN_SPEED.
+    public static final float SURVEY_MACHINERY_DAYS = 5f;
+    public static final float SURVEY_SUPPLIES_DAYS = 7f;
+    public static final float SURVEY_CREW_DAYS = 9f;
+    /** Share of each survey cost that full survey prep takes off (never below the game's minimums). */
+    public static final float SURVEY_PREP_CUT = 0.5f;
+    public static final float SURVEY_DAYS_TO_MIN = SURVEY_MACHINERY_DAYS + SURVEY_SUPPLIES_DAYS + SURVEY_CREW_DAYS;
+    public static final float SURVEY_MIN_SPEED = 0.2f;
+    /** Fewest crew a fully prepared survey still needs (the game rounds crew to tens). */
+    public static final int SURVEY_CREW_MIN = 10;
+    public static final float SURVEY_RANGE = 400f;
+
+    // Picket screen
+    public static final float PICKET_SENSOR_PERCENT = 50f;
+    public static final float PICKET_SUPPLIES_PER_DAY = 1f;
+
+    // Jump drive
+    /** Range at or below half of max CR. */
+    public static final float RANGE_MIN_LY = 6f;
+    /** Range at full CR: fresh out of dock, the first jump is the long one. */
+    public static final float RANGE_MAX_LY = 10f;
+    /** A jump costs this much CR on the Citadel. */
+    public static final float JUMP_CR_COST = 0.15f;
+    /** Emergency jump: charge not full. */
+    public static final float EMERGENCY_RANGE_LY = 6f;
+    public static final float EMERGENCY_MIN_CHARGE = 0.25f;
+    public static final float EMERGENCY_CR_COST = 0.25f;
+    /** A failed emergency jump drops out between these fractions of the way. */
+    public static final float DROP_MIN = 0.25f;
+    public static final float DROP_MAX = 0.85f;
+    public static final float CHARGE_DAYS = 7f;
+    /** How far beyond the corona's outer edge (or the star's surface) the charging band reaches. */
+    public static final float CHARGE_BAND = 1500f;
+    /** Max speed while charging: about burn 1. */
+    public static final float CHARGE_MAX_BURN = 1.5f;
+    /** Max burn multiplier in hyperspace (5 -> 2). */
+    public static final float HYPER_BURN_MULT = 0.4f;
+
+    // Scouts
+    public static final float SCOUT_RANGE_LY = 10f;
+    public static final float SCOUT_SURVEY_DAYS = 2f;
+    public static final float SCOUT_TURNAROUND_DAYS = 3f;
+    public static final float SCOUT_REBUILD_DAYS = 20f;
+    public static final float SCOUT_LOSS_SUPPLIES = 25f;
+
+    // Mining
+    /** Legacy flat yield, still read by the retired Mining Run tooltip. */
+    public static final float MINING_SUPPLIES_PER_DAY = 1f;
+    /** Mining covers the fleet's basic daily upkeep, plus this share on top. */
+    public static final float MINING_SURPLUS = 0.10f;
+    public static final float MINING_MACHINERY_WEAR_PER_DAY = 0.25f;
+    public static final float MINING_MACHINERY_REQUIRED = 20f;
+
+    public float jumpCharge = 0f;
+    public boolean chargeAnnounced = false;
+    /** Highest quarter of charge already announced (1-3). */
+    public int chargeQuarterAnnounced = 0;
+
+    public CampaignFleetAPI scoutFleet;
+    public String scoutTargetId;
+    public String scoutTargetName;
+    public boolean scoutReturning = false;
+    public float scoutCooldown = 0f;
+    public int scoutsLost = 0;
+    public float scoutGoneDays = 0f;
+
+    public boolean briefingShown = false;
+
+    /** v0.11: rebooted from her wreck, systems offline; see wreck.Terminal. */
+    public boolean terminal = false;
+    public float systemsOnlineDays = 0f;
+    public float systemsOnlineNeeded = 0f;
+
+    public String duty = DUTY_REPAIRS;
+    public String dutyStatus = "";
+    public float skimmedTotal = 0f;
+    public int skimDaysThisWeek = 0;
+    public float skimmedThisWeek = 0f;
+    public int airframes = 0;
+    public float fabProgress = 0f;
+    public java.util.Map<String, Float> surveyPrepDays = new java.util.HashMap<>();
+    public String surveyPlanetId;
+    public float surveySuppliesReduction = 0f;
+    public float surveyMachineryReduction = 0f;
+    /** Survey-cost multiplier used to cut the crew a survey needs; 0 (old saves) or 1 means none. */
+    public float surveyCrewMult = 0f;
+
+    public float minedTotal = 0f;
+    public int miningDaysThisWeek = 0;
+    public float minedThisWeek = 0f;
+    public String miningStatus = "";
+    /** True while the daily check says the crews can mine here; supplies then flow every frame. */
+    public boolean miningActive = false;
+    /** Restoration duty beside an unclaimed planet: the crews work the planet too. */
+    public boolean planetMiningActive = false;
+    /** No longer used (survey prep stopped mining in v0.13); kept so old saves load. */
+    public boolean surveyMiningActive = false;
+    public int planetDaysThisWeek = 0;
+    /** Crew killed in planetside accidents while working planets, in total. */
+    public int planetCrewLost = 0;
+    /** Refining totals and the running week, for the weekly message. */
+    public int refinedSupplies = 0;
+    public int refinedMachinery = 0;
+    public int refinedSuppliesThisWeek = 0;
+    public int refinedMachineryThisWeek = 0;
+    public int refineDaysThisWeek = 0;
+    public java.util.Map<String, Float> planetExtractedThisWeek = new java.util.LinkedHashMap<>();
+
+    /** Existing state or null; never creates it. Safe in missions and on the title screen. */
+    public static CitadelOps peek() {
+        try {
+            SectorAPI sector = Global.getSector();
+            if (sector == null) return null;
+            Object o = sector.getPersistentData().get(PERSIST_KEY);
+            return o instanceof CitadelOps ? (CitadelOps) o : null;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    public String duty() {
+        return duty == null ? DUTY_REPAIRS : duty;
+    }
+
+    public static String dutyName(String d) {
+        if (DUTY_MINING.equals(d)) return "Mining";
+        if (DUTY_SKIMMING.equals(d)) return "Fuel skimming";
+        if (DUTY_DRILLS.equals(d)) return "Readiness drills";
+        if (DUTY_FABRICATION.equals(d)) return "Fabrication";
+        if (DUTY_SURVEY.equals(d)) return "Survey prep";
+        if (DUTY_REFINE_SUPPLIES.equals(d)) return "Refining (supplies)";
+        if (DUTY_REFINE_MACHINERY.equals(d)) return "Refining (heavy machinery)";
+        return "Restoration";
+    }
+
+    public static boolean holdingStill(CampaignFleetAPI fleet) {
+        return fleet.getVelocity().length() <= Misc.getSpeedForBurnLevel(HOLD_MAX_BURN);
+    }
+
+    /** A gas giant the fleet is close enough to skim, or null. */
+    public static PlanetAPI gasGiantHere(CampaignFleetAPI fleet) {
+        if (fleet.isInHyperspace() || fleet.getContainingLocation() == null) return null;
+        for (PlanetAPI p : fleet.getContainingLocation().getPlanets()) {
+            if (!p.isGasGiant()) continue;
+            if (Misc.getDistance(fleet, p) <= p.getRadius() + SKIM_GAS_GIANT_RANGE) return p;
+        }
+        return null;
+    }
+
+    /** True in a star's jump-charging band (outside the corona, close in). */
+    public static boolean inStarBand(CampaignFleetAPI fleet) {
+        StarSystemAPI sys = fleet.getStarSystem();
+        if (sys == null || fleet.isInHyperspace() || inStarHazard(fleet, sys)) return false;
+        for (PlanetAPI star : stars(sys)) {
+            if (Misc.getDistance(fleet.getLocation(), star.getLocation()) <= hazardRadius(sys, star) + CHARGE_BAND) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * How ready the fleet is to work, 0..1: the average of each ship's combat readiness against its own
+     * maximum (mothballed ships don't count). A fleet at full readiness works survey prep at full speed.
+     */
+    public static float fleetReadiness(CampaignFleetAPI fleet) {
+        float sum = 0f;
+        int n = 0;
+        for (com.fs.starfarer.api.fleet.FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            if (m.isMothballed()) continue;
+            float max = m.getRepairTracker().getMaxCR();
+            if (max <= 0f) continue;
+            sum += Math.min(1f, m.getRepairTracker().getCR() / max);
+            n++;
+        }
+        return n == 0 ? 0f : sum / n;
+    }
+
+    /**
+     * The fleet's basic supply upkeep per day: each ship's monthly maintenance / 30, plus crew and
+     * marines and any over-capacity costs. Leaves out repairs and CR recovery, which come and go.
+     */
+    public static float fleetUpkeepPerDay(CampaignFleetAPI fleet) {
+        float perDay = 0f;
+        for (com.fs.starfarer.api.fleet.FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            perDay += m.getStats().getSuppliesPerMonth().getModifiedValue() / 30f;
+        }
+        com.fs.starfarer.api.fleet.FleetLogisticsAPI log = fleet.getLogistics();
+        perDay += log.getPersonnelSuppliesPerDay() + log.getExcessCargoCapacitySupplyCost()
+                + log.getExcessFuelCapacitySupplyCost() + log.getExcessPersonnelCapacitySupplyCost()
+                + log.getExcessShipsSupplyCost();
+        return Math.max(0f, perDay);
+    }
+
+    /** Heavy machinery worth one supply, by base price (vanilla: 100 / 150). */
+    public static float supplyToMachineryRatio() {
+        try {
+            float sup = com.fs.starfarer.api.Global.getSettings().getCommoditySpec(
+                    com.fs.starfarer.api.impl.campaign.ids.Commodities.SUPPLIES).getBasePrice();
+            float hm = com.fs.starfarer.api.Global.getSettings().getCommoditySpec(
+                    com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY).getBasePrice();
+            if (sup > 0f && hm > 0f) return sup / hm;
+        } catch (Throwable ignored) {
+        }
+        return 100f / 150f;
+    }
+
+    /** Repair and CR-recovery supplies the fleet is spending per day on top of upkeep. */
+    public static float fleetRepairSuppliesPerDay(CampaignFleetAPI fleet) {
+        return Math.max(0f, fleet.getLogistics().getTotalSuppliesPerDay() - fleetUpkeepPerDay(fleet));
+    }
+
+    /** What a day of Mining duty yields in an asteroid belt: upkeep plus MINING_SURPLUS. */
+    public static float miningYieldPerDay(CampaignFleetAPI fleet) {
+        return MiningPlan.of(fleet).yield;
+    }
+
+    /** Survey prep progress per day: fleet readiness, but never below SURVEY_MIN_SPEED. */
+    public static float surveyPrepSpeed(CampaignFleetAPI fleet) {
+        return Math.max(SURVEY_MIN_SPEED, fleetReadiness(fleet));
+    }
+
+    /** Which stage survey prep is on after this many days of progress. */
+    public static String surveyStage(float days) {
+        if (days < SURVEY_MACHINERY_DAYS) return "heavy machinery";
+        if (days < SURVEY_MACHINERY_DAYS + SURVEY_SUPPLIES_DAYS) return "supplies";
+        if (days < SURVEY_DAYS_TO_MIN) return "crew";
+        return "done";
+    }
+
+    /** 0..1 progress of a stage that starts after {@code before} days and lasts {@code length}. */
+    public static float stageFraction(float days, float before, float length) {
+        return Math.max(0f, Math.min(1f, (days - before) / length));
+    }
+
+    /** A planet the fleet is holding beside that still needs a full survey, or null. */
+    public static PlanetAPI surveyTargetHere(CampaignFleetAPI fleet) {
+        if (fleet.isInHyperspace() || fleet.getContainingLocation() == null) return null;
+        for (PlanetAPI p : fleet.getContainingLocation().getPlanets()) {
+            if (p.isStar() || p.getMarket() == null) continue;
+            if (p.getMarket().getSurveyLevel() == com.fs.starfarer.api.campaign.econ.MarketAPI.SurveyLevel.FULL) continue;
+            if (!p.getMarket().isPlanetConditionMarketOnly()) continue;
+            if (Misc.getDistance(fleet, p) <= p.getRadius() + SURVEY_RANGE) return p;
+        }
+        return null;
+    }
+
+    public static CitadelOps get() {
+        SectorAPI sector = Global.getSector();
+        if (sector == null) return null;
+        Object o = sector.getPersistentData().get(PERSIST_KEY);
+        if (o instanceof CitadelOps) return (CitadelOps) o;
+        CitadelOps ops = new CitadelOps();
+        sector.getPersistentData().put(PERSIST_KEY, ops);
+        return ops;
+    }
+
+    public boolean isScoutOut() {
+        return scoutFleet != null;
+    }
+
+    public boolean isCharged() {
+        return jumpCharge >= CHARGE_DAYS;
+    }
+
+    public float chargeFraction() {
+        return Math.min(1f, jumpCharge / CHARGE_DAYS);
+    }
+
+    /** True when an emergency jump is possible (some charge, but not full). */
+    public boolean canEmergencyJump() {
+        return !isCharged() && chargeFraction() >= EMERGENCY_MIN_CHARGE;
+    }
+
+    /** Chance an emergency jump fails and drops the fleet into hyperspace part way. */
+    public float emergencyFailChance() {
+        return isCharged() ? 0f : 1f - chargeFraction();
+    }
+
+    /** Full-charge jump range: 6 LY at or below half of max CR, rising to 10 LY at max CR. */
+    public static float fullRangeLY(CampaignFleetAPI fleet) {
+        FleetMemberAPI c = findCitadel(fleet);
+        if (c == null) return RANGE_MIN_LY;
+        float max = Math.max(0.01f, c.getRepairTracker().getMaxCR());
+        float f = c.getRepairTracker().getCR() / max;
+        float t = Math.max(0f, Math.min(1f, (f - 0.5f) / 0.5f));
+        return RANGE_MIN_LY + (RANGE_MAX_LY - RANGE_MIN_LY) * t;
+    }
+
+    /** Range of the jump the drive can make right now (0 when it can't jump). */
+    public float currentRangeLY(CampaignFleetAPI fleet) {
+        if (isCharged()) return fullRangeLY(fleet);
+        if (canEmergencyJump()) return Math.min(EMERGENCY_RANGE_LY, fullRangeLY(fleet));
+        return 0f;
+    }
+
+    // ---- fleet ---------------------------------------------------------------------------
+
+    public static FleetMemberAPI findCitadel(CampaignFleetAPI fleet) {
+        if (fleet == null) return null;
+        for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            if (HULL_ID.equals(m.getHullId()) && !m.isMothballed()) return m;
+        }
+        return null;
+    }
+
+    public static boolean playerHasCitadel() {
+        return findCitadel(Global.getSector().getPlayerFleet()) != null;
+    }
+
+    // ---- jump drive ------------------------------------------------------------------------
+
+    public static List<PlanetAPI> stars(StarSystemAPI sys) {
+        List<PlanetAPI> out = new ArrayList<>();
+        for (PlanetAPI p : new PlanetAPI[]{sys.getStar(), sys.getSecondary(), sys.getTertiary()}) {
+            if (p != null) out.add(p);
+        }
+        return out;
+    }
+
+    /** Radius from the star's centre at which its corona (the damaging zone) ends. */
+    public static float hazardRadius(StarSystemAPI sys, PlanetAPI star) {
+        float r = star.getRadius();
+        for (CampaignTerrainAPI t : sys.getTerrainCopy()) {
+            CampaignTerrainPlugin p = t.getPlugin();
+            if (!(p instanceof StarCoronaTerrainPlugin)) continue;
+            if (Misc.getDistance(t.getLocation(), star.getLocation()) > 10f) continue;
+            BaseRingTerrain.RingParams rp = ((BaseRingTerrain) p).getRingParams();
+            if (rp != null) r = Math.max(r, rp.middleRadius + rp.bandWidthInEngine / 2f);
+        }
+        return r;
+    }
+
+    /** True when the fleet is inside any star hazard (corona, pulsar beam, event horizon). */
+    public static boolean inStarHazard(CampaignFleetAPI fleet, StarSystemAPI sys) {
+        for (CampaignTerrainAPI t : sys.getTerrainCopy()) {
+            CampaignTerrainPlugin p = t.getPlugin();
+            String cls = p.getClass().getSimpleName();
+            boolean hazard = p instanceof StarCoronaTerrainPlugin || cls.contains("Pulsar")
+                    || cls.contains("EventHorizon");
+            if (hazard && p.containsEntity(fleet)) return true;
+        }
+        return false;
+    }
+
+    /** Null when the fleet can charge the jump drive here; otherwise the reason it can't. */
+    public static String chargeBlocker(CampaignFleetAPI fleet) {
+        if (fleet == null) return "No fleet.";
+        if (findCitadel(fleet) == null) return "The Citadel is not in your fleet.";
+        CitadelOps self = peek();
+        if (self != null && self.terminal) return "Jump drive offline until her systems are back online.";
+        if (fleet.isInHyperspace()) return "Can't charge in hyperspace. Charge beside a star.";
+        StarSystemAPI sys = fleet.getStarSystem();
+        if (sys == null) return "Charge beside a star.";
+        if (inStarHazard(fleet, sys)) return "Too close to the star. Move out of the corona.";
+        boolean nearStar = false;
+        for (PlanetAPI star : stars(sys)) {
+            float outer = hazardRadius(sys, star) + CHARGE_BAND;
+            if (Misc.getDistance(fleet.getLocation(), star.getLocation()) <= outer) nearStar = true;
+        }
+        if (!nearStar) return "Too far from the star. Move in to just outside its corona.";
+        if (fleet.getVelocity().length() > Misc.getSpeedForBurnLevel(CHARGE_MAX_BURN)) {
+            return "Hold still to charge (burn 1 or less).";
+        }
+        return null;
+    }
+
+    /** Systems the fleet could jump or send a scout to, nearest first. */
+    public static List<StarSystemAPI> systemsInRange(CampaignFleetAPI fleet, float rangeLY) {
+        List<StarSystemAPI> out = new ArrayList<>();
+        StarSystemAPI here = fleet.getStarSystem();
+        for (StarSystemAPI s : Global.getSector().getStarSystems()) {
+            if (s == here || s.getStar() == null) continue;
+            if (s.hasTag(Tags.THEME_HIDDEN) || s.hasTag(Tags.SYSTEM_CUT_OFF_FROM_HYPER)
+                    || s.hasTag(Tags.SYSTEM_ABYSSAL)) continue;
+            if (Misc.getDistanceLY(fleet.getLocationInHyperspace(), s.getLocation()) <= rangeLY) out.add(s);
+        }
+        final org.lwjgl.util.vector.Vector2f from = fleet.getLocationInHyperspace();
+        out.sort((a, b) -> Float.compare(Misc.getDistanceLY(from, a.getLocation()),
+                Misc.getDistanceLY(from, b.getLocation())));
+        return out;
+    }
+
+    public static float distanceLY(CampaignFleetAPI fleet, StarSystemAPI s) {
+        return Misc.getDistanceLY(fleet.getLocationInHyperspace(), s.getLocation());
+    }
+
+    public static float jumpFuelCost(CampaignFleetAPI fleet, StarSystemAPI s) {
+        return (float) Math.ceil(fleet.getLogistics().getFuelCostPerLightYear() * distanceLY(fleet, s));
+    }
+
+    // ---- mining ------------------------------------------------------------------------------
+
+    /** Name of the asteroid belt, field or ring the fleet is inside, or null. */
+    public static String asteroidsHere(CampaignFleetAPI fleet) {
+        if (fleet == null || fleet.isInHyperspace() || fleet.getContainingLocation() == null) return null;
+        for (CampaignTerrainAPI t : fleet.getContainingLocation().getTerrainCopy()) {
+            CampaignTerrainPlugin p = t.getPlugin();
+            boolean rocks = p instanceof AsteroidBeltTerrainPlugin || p instanceof AsteroidFieldTerrainPlugin
+                    || p instanceof RingSystemTerrainPlugin;
+            if (rocks && p.containsEntity(fleet)) return p.getTerrainName();
+        }
+        return null;
+    }
+}

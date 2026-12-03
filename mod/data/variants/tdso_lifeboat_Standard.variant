@@ -1,0 +1,12 @@
+{
+    "displayName": "Lifeboat",
+    "fluxCapacitors": 0,
+    "fluxVents": 0,
+    "goalVariant": false,
+    "hullId": "tdso_lifeboat",
+    "hullMods": [],
+    "permaMods": [],
+    "sMods": [],
+    "variantId": "tdso_lifeboat_Standard",
+    "weaponGroups": []
+}

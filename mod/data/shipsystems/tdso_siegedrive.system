@@ -1,0 +1,29 @@
+{
+	"id":"tdso_siegedrive",
+	"type":"ENGINE_MOD",
+	"aiType":"BURN_DRIVE_TOGGLE",
+
+	"statsScript":"com.tdso.supercapitals.combat.TdsoSiegeDriveStats",
+
+	"engineGlowLengthMult":3,
+	"engineGlowWidthMult":2.5,
+	"engineGlowGlowMult":2.5,
+
+	# a hard collision can stall the drive and end the burn early (as Burn Drive)
+	"flameoutOnImpactChance":0.5,
+
+	"clampTurnRateAfter":true,
+	"clampMaxSpeedAfter":false,	# the script brakes it down instead of snapping speed
+	"alwaysAccelerate":true,	# forward only while the drive is on
+
+	"useSound":"system_burn_drive_activate",
+	"loopSound":"system_burn_drive_loop",
+	"deactivateSound":"system_burn_drive_deactivate",
+	"outOfUsesSound":"engine_disabled",
+
+	"aiHints":{
+		"activeSpeedIncrease":140,
+		"burstMovementPotential":0,
+		"averageSpeedIncrease":60,
+	}
+}

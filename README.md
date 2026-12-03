@@ -1,0 +1,113 @@
+# Citadel Exiles
+
+A [Starsector](https://fractalsoftworks.com/) mod that adds the **Citadel-class battle carrier**: a
+1.5 km flying fortress with no shield, 80,000 hull, 16 fighter bays, a battery of flak, and nuclear
+torpedoes. It anchors a fight, and it is slow and costly to bring back afterwards.
+
+The mod builds a whole campaign around owning one ship that big: a hard start where she's stranded far from
+home, a jump drive of her own, crews that work the ship between battles, and a way back if she falls.
+
+> **Status:** playable, in active development. The ship sprite is a placeholder drawn by a script.
+> Expect balance changes between versions. Saves carry forward between versions unless the changelog says
+> otherwise.
+
+## Requirements
+
+- Starsector **0.98.5a** (built and tested against 0.98.5a-RC8)
+- No other mods needed
+
+## Install
+
+1. Download the zip for the latest version from the **Releases** page.
+2. Unzip it into `<Starsector>/mods`, so that `mods/CitadelExiles/mod_info.json` exists.
+3. In the launcher, open **Mods...** and tick **Citadel Exiles**.
+
+Upgrading from a version called *TDSO Super Capitals* (0.14.0 or earlier)? Delete the old
+`mods/TDSO-SuperCapitals` folder first: both use the same mod id, and the launcher can't load two copies.
+Saves carry over.
+
+The mod adds code and campaign data, so add it at the start of a new game. Removing it from a game in
+progress breaks that save.
+
+## Getting the Citadel
+
+- **New game:** pick the start *"A stranded commander. A wounded battle carrier. A wormhole that went
+  wrong."* (hard). She arrives badly damaged and short of crew, with nothing else in the fleet.
+- **Mission:** *Citadel Trial* in the Missions menu, to try her in combat.
+
+## Features
+
+### In combat
+- **No shield, heavy armor:** 80,000 hull and 2,500 armor. Canister Flak on the right-click.
+- **16 fighter bays** with enlarged Citadel wings: about 80 fighters in the air.
+- **Flak batteries** (20 medium turrets) and **nuclear torpedo tubes** in the nose. The nukes have a big
+  blast that hits your own ships too.
+- **Siege Drive** ship system: a one-way burn.
+- **Damage control and magazine resupply:** armor and hull patch themselves up to a cap during the fight,
+  and the missile launchers slowly rearm.
+- **Scuttle:** press **K** twice within two seconds to arm a 60-second countdown, and once more to stand
+  down. The blast covers about a quarter of the battlefield and spares no one, her included. To change the
+  key, set `tdso_scuttleKey` (an LWJGL key code) in `data/config/settings.json`.
+
+### In the campaign
+- **Red Line Jump:** charge the drive beside a star for a week, then jump straight to a system 6-10
+  light-years away. Emergency jumps from a partial charge can fall short. She crawls in hyperspace.
+- **Launch Scout:** send her scout wing to survey a nearby system and file a report.
+- **Crew Duty:** her crews work one job a day:
+  - **Restoration** of the wormhole damage. Beside an unclaimed planet, they also work it for upkeep and raw
+    materials, at a risk of fatal accidents that rises with the planet's hazard.
+  - **Mining** in an asteroid belt.
+  - **Fuel skimming** at a gas giant or a star.
+  - **Readiness drills.**
+  - **Fabrication** of spare fighter airframes.
+  - **Survey prep**, which cuts a planet's survey costs by up to half.
+  - **Refining** ore and metals into supplies or heavy machinery.
+- **Picket Screen:** fighters patrol around the fleet for extra sensor range while it holds position.
+- **If she falls:** survivors escape in lifeboats, and her wreck stays where she died. Only you can claim it.
+  Reboot her at the wreck, and she limps home nearly invisible until her systems come back online.
+
+[DESIGN.md](DESIGN.md) has every number and how each system works. [CHANGELOG.md](CHANGELOG.md) lists
+what changed in each version.
+
+## Building from source
+
+You need a Starsector install: the build compiles against the game's own jars, and the game's bundled
+Java 17 runs the build.
+
+1. Create `local.properties` in this folder, with one line:
+
+   ```properties
+   starsectorDir=C:/Games/Starsector
+   ```
+
+   Or set the `STARSECTOR_DIR` environment variable instead.
+
+2. Build with the game's Java (Windows PowerShell):
+
+   ```powershell
+   $env:JAVA_HOME = "C:\Games\Starsector\jre"
+   .\gradlew.bat jar
+   ```
+
+   That writes `mod/jars/CitadelExiles.jar`. The `mod/` folder is exactly what ships.
+
+3. Other Gradle tasks:
+   - `deployMod` copies `mod/` into `<Starsector>/mods/CitadelExiles`. Close the game first.
+   - `packageRelease` writes a release zip to `build/release/`.
+
+### Layout
+
+| Path | What it is |
+|---|---|
+| `mod/` | The mod as the game sees it: data, graphics, `mod_info.json`, and the built jar |
+| `src/main/java/` | Java source for the jar |
+| `tools/build_hull.py` | Generates the Citadel's hull file, placeholder sprite and mission icon (needs Pillow) |
+| `tools/check_variant.py` | Checks ship variants against their hulls without starting the game |
+| `tools/JaninoCheck.java` | Checks that loose scripts in `mod/data` compile the way the game compiles them |
+
+## Credits and legal
+
+- The game, its art, sounds and code belong to Fractal Softworks. This mod includes none of them: it uses
+  vanilla sprites and sounds by path, from your own install.
+- This is a fan-made mod, not affiliated with or endorsed by Fractal Softworks.
+- The mod's own code, data and art are released under the [MIT License](LICENSE).

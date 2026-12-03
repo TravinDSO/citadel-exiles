@@ -1,0 +1,8 @@
+{
+	# Citadel Exiles: combat plugin for the Citadel's scuttle charge.
+	"plugins":{
+		"tdso_scuttlePlugin":"com.tdso.supercapitals.combat.TdsoScuttlePlugin",
+	},
+	# Key that arms (press twice) and aborts (press once) the scuttle. LWJGL key code; 37 is K.
+	"tdso_scuttleKey":37,
+}

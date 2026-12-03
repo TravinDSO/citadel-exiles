@@ -1,0 +1,5 @@
+id,variant,tags,tier,rarity,fleet pts,op cost,formation,range,attackRunRange,attackPositionOffset,num,role,role desc,refit,base value,,,,,,,,,,,,,number
+tdso_broadsword_wing,broadsword_Fighter,"no_drop, no_sell, fighter",0,,6,16,V,4000,500,,6,FIGHTER,Heavy Fighter,10,6000,,,,,,,,,,,,,
+tdso_thunder_wing,thunder_Fighter,"no_drop, no_sell, interceptor",2,,6,25,V,6000,500,900,5,FIGHTER,Heavy Interceptor,15,7000,,,,,,,,,,,,,
+tdso_longbow_wing,longbow_Support,"no_drop, no_sell, bomber",1,,5,30,V,4000,2000,100,5,BOMBER,Bomber,18,9000,,,,,,,,,,,,,
+tdso_xyphos_wing,xyphos_Fighter,"no_drop, no_sell, fighter",3,,7,36,V,0,500,,4,SUPPORT,Support,15,10000,,,,,,,,,,,,,

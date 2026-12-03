@@ -1,0 +1,80 @@
+plugins {
+    id 'java'
+}
+
+def modName = 'CitadelExiles'                 // jar name and folder name in <install>/mods
+group = 'com.tdso.supercapitals'   // package root; keep it, saves store these class names
+// The version lives in one place: mod/mod_info.json.
+version = new groovy.json.JsonSlurper().parse(file('mod/mod_info.json')).version
+
+// Where Starsector is installed. First match wins:
+//   -PstarsectorDir=... on the command line, or starsectorDir in ~/.gradle/gradle.properties
+//   the STARSECTOR_DIR environment variable
+//   starsectorDir in local.properties next to this file (not committed)
+def localProps = new Properties()
+def localFile = file('local.properties')
+if (localFile.exists()) localFile.withInputStream { localProps.load(it) }
+def starsectorPath = providers.gradleProperty('starsectorDir').getOrNull()
+        ?: System.getenv('STARSECTOR_DIR')
+        ?: localProps.getProperty('starsectorDir')
+if (!starsectorPath) {
+    throw new GradleException("Set the Starsector install folder: add 'starsectorDir=C:/Games/Starsector' to "
+            + "local.properties, or set STARSECTOR_DIR. The build compiles against the game's own jars.")
+}
+def starsectorDir = file(starsectorPath)
+def starsectorCore = new File(starsectorDir, 'starsector-core')
+def starsectorModsDir = new File(starsectorDir, 'mods')
+def modOutputDir = file("$projectDir/mod")   // exactly what ships
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // The game runs Java 17. Never raise this.
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Supplied by the game at runtime. compileOnly keeps them OUT of the mod jar.
+    compileOnly files(
+            new File(starsectorCore, 'starfarer.api.jar'),
+            new File(starsectorCore, 'lwjgl.jar'),
+            new File(starsectorCore, 'lwjgl_util.jar'),
+            new File(starsectorCore, 'json.jar'),
+            new File(starsectorCore, 'log4j-1.2.9.jar'),
+            new File(starsectorCore, 'xstream-1.4.10.jar'),
+    )
+}
+
+jar {
+    archiveFileName = "${modName}.jar"
+    destinationDirectory = new File(modOutputDir, 'jars')
+}
+
+tasks.register('deployMod', Sync) {
+    group = 'starsector'
+    description = "Mirror mod/ into <install>/mods/${modName}."
+    dependsOn tasks.named('jar')
+    from(modOutputDir) { exclude '**/.gitkeep' }
+    into new File(starsectorModsDir, modName)
+}
+
+tasks.register('packageRelease', Zip) {
+    group = 'starsector'
+    description = 'Zip mod/ with one top-level folder, ready to share.'
+    dependsOn tasks.named('jar')
+    from(modOutputDir) {
+        into modName
+        exclude '**/.gitkeep'
+    }
+    archiveFileName = "${modName}-${project.version}.zip"
+    destinationDirectory = layout.buildDirectory.dir('release')
+}
