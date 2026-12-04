@@ -15,20 +15,6 @@ import java.util.Set;
 /** The executive officer's briefing for the wormhole start: what's broken and what the ship can do. */
 public class BriefingIntel extends BaseIntelPlugin {
 
-    public static final String POPUP =
-            "XO's briefing\n\n"
-            + "We're alone, Commander, and badly hurt. Armor is under half, most of the bays are wrecked, and the "
-            + "Siege Drive, the nuclear tubes and the extended racks are dead.\n\n"
-            + "Crews are already at work restoring her with supplies and heavy machinery. The complex systems need "
-            + "a dock with a spaceport. Watch supplies: we are a long way from anywhere.\n\n"
-            + "The jump drive works. Hold still just outside a star's corona for a week to charge it, then jump to "
-            + "any system inside the red line. Send the scout wing ahead first.\n\n"
-            + "While we wait, Crew Duty sets what the crews work on: Restoration, mining, fuel skimming, drills, "
-            + "spare airframes or survey prep. Restoration away from a dock only happens on Restoration duty. Picket Screen puts "
-            + "fighters out around us for longer sensor range while we hold position.\n\n"
-            + "Everything is on the ability bar. The full briefing, the Restoration queue and the jump range map are on "
-            + "the Intel screen under Fleet log. The ship's Citadel Command Systems hullmod sums up what she can do.";
-
     public static void add() {
         for (IntelInfoPlugin p : Global.getSector().getIntelManager().getIntel(BriefingIntel.class)) return;
         BriefingIntel i = new BriefingIntel();
@@ -59,7 +45,10 @@ public class BriefingIntel extends BaseIntelPlugin {
         Color h = Misc.getHighlightColor();
         float pad = 10f;
         float sm = 3f;
-        info.addPara("We're alone and badly hurt. Here is how we get through it.", pad);
+        info.addPara("We're alone and barely holding together. Here is how we get through it.", pad);
+        info.addPara("Until repairs bring the hull back above %s, red alarm lights flash on her: avoid every fight "
+                + "you can.", sm, Misc.getNegativeHighlightColor(),
+                Math.round(com.tdso.supercapitals.campaign.arrival.CriticalAlarm.CLEAR_AT_HULL * 100f) + "%");
 
         info.addSectionHeading("Restoration", Alignment.MID, pad);
         info.addPara("Restoration of the wormhole damage runs every day anywhere on Restoration duty, using supplies and needing at least %s heavy "
@@ -93,7 +82,9 @@ public class BriefingIntel extends BaseIntelPlugin {
 
         info.addSectionHeading("Supplies", Alignment.MID, pad);
         info.addPara("Upkeep is heavy and we have no support fleet. Salvage everything. On Mining duty in an "
-                + "asteroid belt the crews mine enough to cover the fleet's upkeep with %s to spare (repairs still cost supplies); on Fuel skimming "
+                + "asteroid belt, or beside an unclaimed terran or rocky planet, the crews mine enough to cover the "
+                + "fleet's upkeep with %s to spare (repairs still cost supplies), and cut ore; a planet also gives "
+                + "up its other resources. On Fuel skimming "
                 + "duty they draw fuel from a gas giant or a star. Either way, Restoration away from a dock stops meanwhile.",
                 sm, h, Math.round(CitadelOps.MINING_SURPLUS * 100f) + "%");
 
@@ -105,6 +96,9 @@ public class BriefingIntel extends BaseIntelPlugin {
         info.addPara("Picket Screen: fighters patrol around the fleet while it holds position, up to %s sensor "
                 + "range for %s supply a day. It works alongside any duty.", sm, h,
                 "+" + (int) CitadelOps.PICKET_SENSOR_PERCENT + "%", "" + (int) CitadelOps.PICKET_SUPPLIES_PER_DAY);
+        info.addPara("Every duty, Restoration included, works faster with more hands: full rate at minimum crew, "
+                + "down to %s short-handed, up to %s with every berth filled.", sm, h,
+                Math.round(CitadelOps.CREW_FACTOR_FLOOR * 100f) + "%", Math.round(CitadelOps.CREW_FACTOR_MAX * 100f) + "%");
         info.addPara("Hire crew at any market: we are below minimum.", sm, Misc.getNegativeHighlightColor());
     }
 

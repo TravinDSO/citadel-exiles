@@ -34,9 +34,11 @@ public class WormholeStart implements Script {
     public static final String PLAYER_FACTION_NAME = "Citadel Exiles";
     public static final int WINGS_KEPT = 2;
     public static final float CREW_FRACTION_OF_MIN = 0.85f;   // just under minimum crew
-    public static final float ARMOR_FRACTION = 0.45f;
-    public static final float HULL_FRACTION = 0.65f;
-    public static final float START_CR = 0.30f;
+    // Critical, one step above terminal: everything still works, but she is barely holding together.
+    // Red alarm lights flash until repairs bring the hull up to CriticalAlarm.CLEAR_AT_HULL.
+    public static final float ARMOR_FRACTION = 0.20f;
+    public static final float HULL_FRACTION = 0.10f;
+    public static final float START_CR = 0.15f;
     public static final float START_SUPPLIES = 200f;
     public static final float START_HEAVY_MACHINERY = 40f;
     public static final float START_CREDITS = 20000f;
@@ -73,6 +75,9 @@ public class WormholeStart implements Script {
         citadel.updateStats();
         fleet.getFleetData().setSyncNeeded();
         moveToFringe(fleet);
+        // Played once the campaign screen is live: the rift, then the XO's briefing.
+        sector.addScript(new com.tdso.supercapitals.campaign.arrival.RiftArrival());
+        sector.addScript(new com.tdso.supercapitals.campaign.arrival.CriticalAlarm());
         LOG.info("TDSO wormhole start: set up " + citadel.getId() + ", " + r.offlineCount() + " jobs, "
                 + fleet.getCargo().getCrew() + " crew");
     }

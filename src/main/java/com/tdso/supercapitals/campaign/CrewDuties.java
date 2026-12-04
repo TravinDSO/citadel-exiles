@@ -50,9 +50,9 @@ public final class CrewDuties {
         } else if (CitadelOps.DUTY_SKIMMING.equals(duty)) {
             skim(fleet, ops, cargo);
         } else if (CitadelOps.DUTY_DRILLS.equals(duty)) {
-            drill(ops, cargo, citadel);
+            drill(ops, cargo, citadel, CitadelOps.crewFactor(fleet));
         } else if (CitadelOps.DUTY_FABRICATION.equals(duty)) {
-            fabricate(ops, cargo);
+            fabricate(ops, cargo, CitadelOps.crewFactor(fleet));
         } else if (CitadelOps.DUTY_SURVEY.equals(duty)) {
             surveyPrep(fleet, ops);
         } else if (CitadelOps.DUTY_REFINE_SUPPLIES.equals(duty)) {
@@ -71,10 +71,13 @@ public final class CrewDuties {
     private static void mine(CampaignFleetAPI fleet, CitadelOps ops, CargoAPI cargo) {
         ops.miningActive = false;
         String rocks = CitadelOps.asteroidsHere(fleet);
-        if (rocks == null) {
-            ops.dutyStatus = "No asteroids here. Hold position inside an asteroid belt, field or ring.";
+        PlanetAPI planet = rocks == null ? PlanetMining.miningPlanetHere(fleet) : null;
+        if (rocks == null && planet == null) {
+            ops.dutyStatus = "Nothing to mine here. Hold position inside an asteroid belt, field or ring, or "
+                    + "beside an unclaimed terran or rocky planet.";
             return;
         }
+        if (planet != null) rocks = planet.getName();
         if (!CitadelOps.holdingStill(fleet)) {
             ops.dutyStatus = "Hold position to mine.";
             return;
@@ -91,16 +94,28 @@ public final class CrewDuties {
                     + "repairs %.2f not covered; game total %.2f/day)", plan.yield, plan.upkeep, plan.repairs,
                     fleet.getLogistics().getTotalSuppliesPerDay()));
         }
+        java.util.Map<String, Float> goods = PlanetMining.scaled(PlanetMining.miningYield(planet), plan.crew);
+        boolean full = PlanetMining.deliver(cargo, goods, ops.minedGoods());
         String repairNote = plan.repairsOn()
                 ? String.format(" Repairs are using %.1f supplies a day on top, from the hold.", plan.repairs) : "";
+        String planetNote = "";
+        if (planet != null) {
+            float hazard = PlanetMining.hazard(planet);
+            PlanetMining.accidents(fleet, ops, planet, hazard);
+            planetNote = String.format(" Accident risk %d%% a day; %d crew lost on planetside work so far.",
+                    Math.round(PlanetMining.accidentChance(hazard) * 100f), ops.planetCrewLost);
+        }
         ops.dutyStatus = String.format("Mining %s: %.1f supplies a day, enough for the fleet's upkeep with %d%% to "
-                + "spare. %d mined so far.%s", rocks, plan.yield, Math.round(CitadelOps.MINING_SURPLUS * 100f),
-                (int) ops.minedTotal, repairNote);
+                + "spare, and %s a day (crew output %d%%).%s %d supplies mined so far.%s%s", rocks, plan.yield,
+                Math.round(CitadelOps.MINING_SURPLUS * 100f), PlanetMining.describe(goods), Math.round(plan.crew * 100f),
+                full ? " Cargo holds are full." : "", (int) ops.minedTotal, repairNote, planetNote);
         if (++ops.miningDaysThisWeek >= 7) {
-            message("Mining: " + (int) ops.minedThisWeek + " supplies this week (" + (int) ops.minedTotal
-                    + " in total).");
+            String got = ops.minedGoods().isEmpty() ? "" : ", plus " + PlanetMining.describe(ops.minedGoods());
+            message("Mining: " + (int) ops.minedThisWeek + " supplies this week" + got + " (" + (int) ops.minedTotal
+                    + " supplies in total).");
             ops.miningDaysThisWeek = 0;
             ops.minedThisWeek = 0f;
+            ops.minedGoods().clear();
         }
     }
 
@@ -149,12 +164,14 @@ public final class CrewDuties {
             ops.dutyStatus = "Fuel tanks are full.";
             return;
         }
+        float crew = CitadelOps.crewFactor(fleet);
+        rate *= crew;
         float got = Math.min(rate, room);
         cargo.addFuel(got);
         ops.skimmedTotal += got;
         ops.skimmedThisWeek += got;
-        ops.dutyStatus = "Skimming fuel from " + source + ": " + (int) rate + " a day. " + (int) ops.skimmedTotal
-                + " fuel so far.";
+        ops.dutyStatus = "Skimming fuel from " + source + ": " + Math.round(rate) + " a day (crew output "
+                + Math.round(crew * 100f) + "%). " + (int) ops.skimmedTotal + " fuel so far.";
         if (++ops.skimDaysThisWeek >= 7) {
             message("Fuel skimming: " + (int) ops.skimmedThisWeek + " fuel this week (" + (int) ops.skimmedTotal
                     + " in total).");
@@ -163,7 +180,7 @@ public final class CrewDuties {
         }
     }
 
-    private static void drill(CitadelOps ops, CargoAPI cargo, FleetMemberAPI citadel) {
+    private static void drill(CitadelOps ops, CargoAPI cargo, FleetMemberAPI citadel, float crew) {
         float cr = citadel.getRepairTracker().getCR();
         float max = citadel.getRepairTracker().getMaxCR();
         if (cr >= max - 0.001f) {
@@ -175,33 +192,36 @@ public final class CrewDuties {
             return;
         }
         cargo.removeSupplies(CitadelOps.DRILL_SUPPLIES_PER_DAY);
-        float gain = Math.min(CitadelOps.DRILL_CR_PER_DAY, max - cr);
+        float gain = Math.min(CitadelOps.DRILL_CR_PER_DAY * crew, max - cr);
         citadel.getRepairTracker().applyCREvent(gain, "tdso_drills", "Readiness drills");
-        ops.dutyStatus = "Readiness drills: +" + Math.round(gain * 100f) + "% CR today, now "
+        ops.dutyStatus = "Readiness drills: +" + String.format("%.1f", gain * 100f) + "% CR today (crew output "
+                + Math.round(crew * 100f) + "%), now "
                 + Math.round(citadel.getRepairTracker().getCR() * 100f) + "% of " + Math.round(max * 100f) + "%.";
     }
 
-    private static void fabricate(CitadelOps ops, CargoAPI cargo) {
+    private static void fabricate(CitadelOps ops, CargoAPI cargo, float crew) {
         if (ops.airframes >= CitadelOps.AIRFRAMES_MAX) {
             ops.dutyStatus = "Spare airframe racks are full (" + CitadelOps.AIRFRAMES_MAX + ").";
             return;
         }
-        float supPerDay = CitadelOps.FAB_SUPPLIES_PER_PACK / CitadelOps.FAB_DAYS_PER_PACK;
-        float hmPerDay = CitadelOps.FAB_MACHINERY_PER_PACK / CitadelOps.FAB_DAYS_PER_PACK;
+        // More hands build faster and use the materials faster; a pack costs the same.
+        float supPerDay = CitadelOps.FAB_SUPPLIES_PER_PACK / CitadelOps.FAB_DAYS_PER_PACK * crew;
+        float hmPerDay = CitadelOps.FAB_MACHINERY_PER_PACK / CitadelOps.FAB_DAYS_PER_PACK * crew;
         if (cargo.getSupplies() < supPerDay || cargo.getCommodityQuantity(Commodities.HEAVY_MACHINERY) < hmPerDay) {
             ops.dutyStatus = "Fabrication halted: needs supplies and heavy machinery.";
             return;
         }
         cargo.removeSupplies(supPerDay);
         cargo.removeCommodity(Commodities.HEAVY_MACHINERY, hmPerDay);
-        ops.fabProgress += 1f;
+        ops.fabProgress += crew;
         if (ops.fabProgress >= CitadelOps.FAB_DAYS_PER_PACK) {
-            ops.fabProgress = 0f;
+            ops.fabProgress -= CitadelOps.FAB_DAYS_PER_PACK;
             ops.airframes++;
             message("Fabrication: spare airframes " + ops.airframes + " / " + CitadelOps.AIRFRAMES_MAX + ".");
         }
         ops.dutyStatus = "Fabricating spare airframes: " + ops.airframes + " / " + CitadelOps.AIRFRAMES_MAX
-                + ", next in " + (int) Math.ceil(CitadelOps.FAB_DAYS_PER_PACK - ops.fabProgress) + " days.";
+                + ", next in " + (int) Math.ceil((CitadelOps.FAB_DAYS_PER_PACK - ops.fabProgress) / crew)
+                + " days (crew output " + Math.round(crew * 100f) + "%).";
     }
 
     private static void surveyPrep(CampaignFleetAPI fleet, CitadelOps ops) {

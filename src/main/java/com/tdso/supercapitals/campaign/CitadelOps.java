@@ -138,6 +138,24 @@ public class CitadelOps {
     public static final float MINING_SURPLUS = 0.10f;
     public static final float MINING_MACHINERY_WEAR_PER_DAY = 0.25f;
     public static final float MINING_MACHINERY_REQUIRED = 20f;
+    /*
+     * Mining yields, priced against the vanilla economy (ore 10, rare ore 75, metals 30, supplies 100,
+     * heavy machinery 150 credits). The Citadel's upkeep is about 3.3 supplies a day; a day in a belt
+     * (60 ore, 3 rare ore: about 825 credits raw) refines into 15 supplies, about four days of upkeep.
+     * Selling it is no faster than a mid-game bounty, and floods a market's price as any sale does.
+     */
+    /** Ore a day of Mining duty cuts in an asteroid belt, field or ring, on top of the supplies. */
+    public static final float MINING_BELT_ORE_PER_DAY = 60f;
+    /** Rare ore a day from an asteroid belt, field or ring. Rare ore is what limits heavy machinery. */
+    public static final float MINING_BELT_RARE_ORE_PER_DAY = 3f;
+    /** Ore a day of Mining duty beside a terran or rocky planet, before the planet's own resources. */
+    public static final float MINING_PLANET_ORE_PER_DAY = 30f;
+    /**
+     * Credits of goods a day per tier of a planet's resource condition (sparse = 1 ... ultrarich = 5),
+     * turned into units by the commodity's base price: rich ore (tier 4) adds 48 ore, plentiful
+     * volatiles (tier 4) about 2 volatiles.
+     */
+    public static final float MINING_PLANET_CREDITS_PER_TIER = 120f;
 
     public float jumpCharge = 0f;
     public boolean chargeAnnounced = false;
@@ -193,6 +211,13 @@ public class CitadelOps {
     public int refinedMachineryThisWeek = 0;
     public int refineDaysThisWeek = 0;
     public java.util.Map<String, Float> planetExtractedThisWeek = new java.util.LinkedHashMap<>();
+    /** Raw materials Mining duty cut this week (ore, and a planet's resources). Null in older saves. */
+    private java.util.Map<String, Float> minedGoodsThisWeek;
+
+    public java.util.Map<String, Float> minedGoods() {
+        if (minedGoodsThisWeek == null) minedGoodsThisWeek = new java.util.LinkedHashMap<>();
+        return minedGoodsThisWeek;
+    }
 
     /** Existing state or null; never creates it. Safe in missions and on the title screen. */
     public static CitadelOps peek() {
@@ -298,14 +323,43 @@ public class CitadelOps {
         return Math.max(0f, fleet.getLogistics().getTotalSuppliesPerDay() - fleetUpkeepPerDay(fleet));
     }
 
+    /** Crew duty output with almost no crew aboard. */
+    public static final float CREW_FACTOR_FLOOR = 0.25f;
+    /** Crew duty output with every berth in the fleet filled. */
+    public static final float CREW_FACTOR_MAX = 2f;
+
+    /**
+     * How hard the crews can work every duty: 1 at the fleet's minimum crew; below it, the share of the
+     * minimum aboard, never under CREW_FACTOR_FLOOR; above it, rising in a straight line to
+     * CREW_FACTOR_MAX at the fleet's maximum crew.
+     */
+    public static float crewFactor(CampaignFleetAPI fleet) {
+        if (fleet == null) return 1f;
+        float crew = fleet.getCargo().getCrew();
+        float min = fleet.getFleetData().getMinCrew();
+        float max = 0f;
+        for (com.fs.starfarer.api.fleet.FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            if (!m.isMothballed()) max += m.getMaxCrew();
+        }
+        if (min <= 0f) return 1f;
+        if (crew < min) return Math.max(CREW_FACTOR_FLOOR, crew / min);
+        if (max <= min) return 1f;
+        return 1f + (CREW_FACTOR_MAX - 1f) * Math.min(1f, (crew - min) / (max - min));
+    }
+
+    /** "85%" style label of {@link #crewFactor}. */
+    public static String crewFactorLabel(CampaignFleetAPI fleet) {
+        return Math.round(crewFactor(fleet) * 100f) + "%";
+    }
+
     /** What a day of Mining duty yields in an asteroid belt: upkeep plus MINING_SURPLUS. */
     public static float miningYieldPerDay(CampaignFleetAPI fleet) {
         return MiningPlan.of(fleet).yield;
     }
 
-    /** Survey prep progress per day: fleet readiness, but never below SURVEY_MIN_SPEED. */
+    /** Survey prep progress per day: fleet readiness (never below SURVEY_MIN_SPEED), times the crew factor. */
     public static float surveyPrepSpeed(CampaignFleetAPI fleet) {
-        return Math.max(SURVEY_MIN_SPEED, fleetReadiness(fleet));
+        return Math.max(SURVEY_MIN_SPEED, fleetReadiness(fleet)) * crewFactor(fleet);
     }
 
     /** Which stage survey prep is on after this many days of progress. */

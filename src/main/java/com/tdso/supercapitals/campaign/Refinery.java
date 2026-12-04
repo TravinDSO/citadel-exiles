@@ -18,16 +18,17 @@ public final class Refinery {
     }
 
     /** Ore smelted per day, at ORE_PER_METAL ore for each metal. */
-    public static final int SMELT_ORE_PER_DAY = 30;
+    // Sized so one day of refining keeps up with about two days of belt mining (120 ore).
+    public static final int SMELT_ORE_PER_DAY = 120;
     public static final int ORE_PER_METAL = 2;
     /** Rare ore smelted per day, at RARE_ORE_PER_RARE_METAL for each rare metal. */
-    public static final int SMELT_RARE_ORE_PER_DAY = 8;
+    public static final int SMELT_RARE_ORE_PER_DAY = 20;
     public static final int RARE_ORE_PER_RARE_METAL = 2;
     /** Supplies made per day at most, each from METALS_PER_SUPPLY metals. */
-    public static final int SUPPLIES_PER_DAY = 8;
+    public static final int SUPPLIES_PER_DAY = 30;
     public static final int METALS_PER_SUPPLY = 2;
     /** Heavy machinery made per day at most; each takes METALS_PER_MACHINERY metals and a quarter rare metal. */
-    public static final int MACHINERY_PER_DAY = 4;
+    public static final int MACHINERY_PER_DAY = 12;
     public static final int METALS_PER_MACHINERY = 2;
     public static final float RARE_METALS_PER_MACHINERY = 0.25f;
     /** Heavy machinery worn out per day running the plant; the tool minimum is the same as Mining's. */
@@ -40,14 +41,20 @@ public final class Refinery {
                     + " heavy machinery as tools.";
             return;
         }
+        // The day's limits follow the crew factor (1 at minimum crew).
+        float crew = CitadelOps.crewFactor(Global.getSector().getPlayerFleet());
+        int smeltOre = Math.round(SMELT_ORE_PER_DAY * crew);
+        int smeltRare = Math.round(SMELT_RARE_ORE_PER_DAY * crew);
+        int supplyCap = Math.max(1, Math.round(SUPPLIES_PER_DAY * crew));
+        int machineryCap = Math.max(1, Math.round(MACHINERY_PER_DAY * crew));
         // Smelting, in whole units.
-        int ore = (int) Math.min(SMELT_ORE_PER_DAY, cargo.getCommodityQuantity(Commodities.ORE));
+        int ore = (int) Math.min(smeltOre, cargo.getCommodityQuantity(Commodities.ORE));
         int metals = ore / ORE_PER_METAL;
         if (metals > 0) {
             cargo.removeCommodity(Commodities.ORE, metals * ORE_PER_METAL);
             cargo.addCommodity(Commodities.METALS, metals);
         }
-        int rareOre = (int) Math.min(SMELT_RARE_ORE_PER_DAY, cargo.getCommodityQuantity(Commodities.RARE_ORE));
+        int rareOre = (int) Math.min(smeltRare, cargo.getCommodityQuantity(Commodities.RARE_ORE));
         int rareMetals = rareOre / RARE_ORE_PER_RARE_METAL;
         if (rareMetals > 0) {
             cargo.removeCommodity(Commodities.RARE_ORE, rareMetals * RARE_ORE_PER_RARE_METAL);
@@ -63,7 +70,7 @@ public final class Refinery {
         if (makeMachinery) {
             int byMetal = (int) (haveMetals / METALS_PER_MACHINERY);
             int byRare = (int) (haveRare / RARE_METALS_PER_MACHINERY + 0.001f);
-            made = Math.min(MACHINERY_PER_DAY, Math.min(byMetal, byRare));
+            made = Math.min(machineryCap, Math.min(byMetal, byRare));
             if (made > 0) {
                 cargo.removeCommodity(Commodities.METALS, made * METALS_PER_MACHINERY);
                 cargo.removeCommodity(Commodities.RARE_METALS, made * RARE_METALS_PER_MACHINERY);
@@ -72,11 +79,11 @@ public final class Refinery {
                 ops.refinedMachineryThisWeek += made;
             }
             product = "heavy machinery";
-            if (made < MACHINERY_PER_DAY) {
+            if (made < machineryCap) {
                 shortage = byRare < byMetal ? " Short of rare metals (or rare ore)." : " Short of metals (or ore).";
             }
         } else {
-            made = Math.min(SUPPLIES_PER_DAY, (int) (haveMetals / METALS_PER_SUPPLY));
+            made = Math.min(supplyCap, (int) (haveMetals / METALS_PER_SUPPLY));
             if (made > 0) {
                 cargo.removeCommodity(Commodities.METALS, made * METALS_PER_SUPPLY);
                 cargo.addSupplies(made);
@@ -84,7 +91,7 @@ public final class Refinery {
                 ops.refinedSuppliesThisWeek += made;
             }
             product = "supplies";
-            if (made < SUPPLIES_PER_DAY) shortage = " Short of metals (or ore).";
+            if (made < supplyCap) shortage = " Short of metals (or ore).";
         }
         if (metals > 0 || rareMetals > 0 || made > 0) {
             cargo.removeCommodity(Commodities.HEAVY_MACHINERY, WEAR_PER_DAY);
@@ -98,7 +105,8 @@ public final class Refinery {
             if (rareMetals > 0) sb.append(rareMetals).append(" rare metals");
             sb.append(", ");
         }
-        sb.append("made ").append(made).append(' ').append(product).append(" today.");
+        sb.append("made ").append(made).append(' ').append(product).append(" today (crew output ")
+                .append(Math.round(crew * 100f)).append("%).");
         if (made == 0 && metals == 0 && rareMetals == 0) {
             sb = new StringBuilder("Refining: nothing to work. Bring ore or metals"
                     + (makeMachinery ? ", and rare ore or rare metals," : "") + " into the holds.");
@@ -131,8 +139,10 @@ public final class Refinery {
                 : (int) (metals / METALS_PER_SUPPLY);
         if (possible <= 0) return makeMachinery ? "needs metals and rare metals, or ore and rare ore"
                 : "needs metals or ore";
+        float crew = CitadelOps.crewFactor(Global.getSector().getPlayerFleet());
         return "enough in the holds for about " + possible + (makeMachinery ? " heavy machinery" : " supplies")
-                + ", up to " + (makeMachinery ? MACHINERY_PER_DAY : SUPPLIES_PER_DAY) + " a day";
+                + ", up to " + Math.max(1, Math.round((makeMachinery ? MACHINERY_PER_DAY : SUPPLIES_PER_DAY) * crew))
+                + " a day at " + Math.round(crew * 100f) + "% crew output";
     }
 
     static String details(boolean makeMachinery) {

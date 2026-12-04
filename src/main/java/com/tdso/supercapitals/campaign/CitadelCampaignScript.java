@@ -136,13 +136,14 @@ public class CitadelCampaignScript implements EveryFrameScript {
             return;
         }
         if (Global.getSector().isInNewGameAdvance()) return;
+        // The wormhole start's arrival plays first and opens the briefing itself.
+        if (com.tdso.supercapitals.campaign.arrival.RiftArrival.pending()) return;
         liveSeconds += amount;
         if (liveSeconds < 2f) return;
         if (Global.getSector().getCampaignUI().isShowingDialog()
                 || Global.getSector().getCampaignUI().getCurrentCoreTab() != null) return;
         try {
-            BriefingIntel.add();
-            Global.getSector().getCampaignUI().showMessageDialog(BriefingIntel.POPUP);
+            BriefingDialog.show();
             ops.briefingShown = true;
         } catch (Throwable t) {
             ops.briefingShown = true; // the briefing is still on the Intel screen

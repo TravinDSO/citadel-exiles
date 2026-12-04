@@ -35,6 +35,9 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
         opts.clearOptions();
 
         text.addPara("The crews can work one duty at a time. Current duty: %s.", h, CitadelOps.dutyName(ops.duty()));
+        text.addPara("Crew output: %s. Every duty works at this rate: 100%% at the fleet's minimum crew, down to %s "
+                        + "short-handed, up to %s with every berth filled.", h, CitadelOps.crewFactorLabel(fleet),
+                Math.round(CitadelOps.CREW_FACTOR_FLOOR * 100f) + "%", Math.round(CitadelOps.CREW_FACTOR_MAX * 100f) + "%");
         if (ops.dutyStatus != null && !ops.dutyStatus.isEmpty()) text.addPara(ops.dutyStatus, Misc.getGrayColor());
 
         for (String d : CitadelOps.DUTIES) {
@@ -69,8 +72,13 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
         }
         if (CitadelOps.DUTY_MINING.equals(d)) {
             String rocks = CitadelOps.asteroidsHere(fleet);
-            return rocks == null ? "no asteroids here" : String.format("possible here (%s, %.1f supplies a day)", rocks,
-                    CitadelOps.miningYieldPerDay(fleet));
+            PlanetAPI planet = rocks == null ? PlanetMining.miningPlanetHere(fleet) : null;
+            if (rocks == null && planet == null) return "needs asteroids or a terran or rocky planet";
+            String where = planet == null ? rocks : planet.getName();
+            String risk = planet == null ? "" : String.format("; accident risk %d%% a day",
+                    Math.round(PlanetMining.accidentChance(PlanetMining.hazard(planet)) * 100f));
+            return String.format("possible here (%s, %.1f supplies and %s a day%s)", where,
+                    CitadelOps.miningYieldPerDay(fleet), PlanetMining.describe(PlanetMining.miningYield(planet)), risk);
         }
         if (CitadelOps.DUTY_SKIMMING.equals(d)) {
             PlanetAPI g = CitadelOps.gasGiantHere(fleet);
@@ -112,9 +120,15 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
                     + (int) RestorationScript.SUPPLIES_PER_WORK_DAY + " supplies a day.";
         }
         if (CitadelOps.DUTY_MINING.equals(d)) {
-            return "Hold position inside an asteroid belt, field or ring. The crews mine enough supplies to "
+            return "Hold position inside an asteroid belt, field or ring, or beside a terran or rocky planet nobody "
+                    + "has settled or claimed. The crews mine enough supplies to "
                     + "cover the fleet's daily upkeep plus " + Math.round(CitadelOps.MINING_SURPLUS * 100f)
-                    + "%. Supplies spent on repairs and combat readiness are not covered. Wears out " + CitadelOps.MINING_MACHINERY_WEAR_PER_DAY
+                    + "%, and cut ore: " + (int) CitadelOps.MINING_BELT_ORE_PER_DAY + " ore and "
+                    + (int) CitadelOps.MINING_BELT_RARE_ORE_PER_DAY + " rare ore a day from asteroids, or "
+                    + (int) CitadelOps.MINING_PLANET_ORE_PER_DAY + " ore a day from a planet plus whatever it holds: "
+                    + "more ore, rare ore, volatiles, organics or food, more on richer worlds. Refining turns ore into "
+                    + "supplies and heavy machinery. Planetside work has accidents that kill crew, "
+                    + "more often on hazardous worlds. Supplies spent on repairs and combat readiness are not covered. Wears out " + CitadelOps.MINING_MACHINERY_WEAR_PER_DAY
                     + " heavy machinery a day; needs at least " + (int) CitadelOps.MINING_MACHINERY_REQUIRED
                     + " heavy machinery as tools.";
         }

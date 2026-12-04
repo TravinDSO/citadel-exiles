@@ -88,13 +88,15 @@ public class RestorationScript implements EveryFrameScript {
             return;
         }
         CargoAPI cargo = fleet.getCargo();
-        float rate = docked ? DOCK_RATE : 1f;
+        // More hands work faster and use supplies faster; a job costs the same in all.
+        float crew = CitadelOps.crewFactor(fleet);
+        float rate = (docked ? DOCK_RATE : 1f) * crew;
         if (!docked && cargo.getCommodityQuantity(Commodities.HEAVY_MACHINERY) < HEAVY_MACHINERY_REQUIRED) {
             r.status = "Restoration halted: crews need at least " + (int) HEAVY_MACHINERY_REQUIRED
                     + " heavy machinery as tools.";
             return;
         }
-        float supplies = docked ? DOCK_SUPPLIES_PER_WORK_DAY * rate : SUPPLIES_PER_WORK_DAY;
+        float supplies = docked ? DOCK_SUPPLIES_PER_WORK_DAY * rate : SUPPLIES_PER_WORK_DAY * crew;
         if (cargo.getSupplies() < supplies) {
             r.status = "Restoration halted: out of supplies.";
             return;
@@ -104,7 +106,7 @@ public class RestorationScript implements EveryFrameScript {
 
         job.progress += rate;
         r.status = (docked ? "Restoration at " + dock.getName() + ": " : "Restoration in the field: ")
-                + job.name + ", " + Math.round(job.fraction() * 100f) + "%";
+                + job.name + ", " + Math.round(job.fraction() * 100f) + "% (crew output " + Math.round(crew * 100f) + "%)";
 
         if (job.progress >= job.workDays) {
             job.done = true;

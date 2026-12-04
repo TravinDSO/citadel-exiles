@@ -65,6 +65,73 @@ public final class PlanetMining {
         return null;
     }
 
+    /** Terran and rocky worlds (terran, barren and rocky planet types): solid ground Mining duty can work. */
+    public static boolean minable(PlanetAPI p) {
+        if (p == null || p.isStar() || p.isGasGiant() || p.getTypeId() == null) return false;
+        String t = p.getTypeId().toLowerCase();
+        return t.startsWith("terran") || t.startsWith("rocky") || t.startsWith("barren");
+    }
+
+    /** An unclaimed terran or rocky planet beside the fleet, for Mining duty, or null. */
+    public static PlanetAPI miningPlanetHere(CampaignFleetAPI fleet) {
+        if (fleet.isInHyperspace() || fleet.getContainingLocation() == null) return null;
+        for (PlanetAPI p : fleet.getContainingLocation().getPlanets()) {
+            if (!minable(p)) continue;
+            MarketAPI m = p.getMarket();
+            if (m == null || !m.isPlanetConditionMarketOnly()) continue;
+            if (Misc.getDistance(fleet, p) <= p.getRadius() + RANGE) return p;
+        }
+        return null;
+    }
+
+    /** A day of Mining duty: ore from belts; from a planet, base ore plus whatever resources it has. */
+    public static Map<String, Float> miningYield(PlanetAPI planet) {
+        Map<String, Float> out = new LinkedHashMap<>();
+        if (planet == null) {
+            out.put(Commodities.ORE, CitadelOps.MINING_BELT_ORE_PER_DAY);
+            out.put(Commodities.RARE_ORE, CitadelOps.MINING_BELT_RARE_ORE_PER_DAY);
+            return out;
+        }
+        out.put(Commodities.ORE, CitadelOps.MINING_PLANET_ORE_PER_DAY);
+        if (planet.getMarket() == null) return out;
+        // Each resource tier is worth the same credits, whatever the commodity.
+        for (MarketConditionAPI c : planet.getMarket().getConditions()) {
+            for (Object[] row : TABLE) {
+                String[] tiers = (String[]) row[2];
+                for (int i = 0; i < tiers.length; i++) {
+                    if (!tiers[i].equals(c.getId())) continue;
+                    String id = (String) row[0];
+                    float price = Math.max(1f, Global.getSettings().getCommoditySpec(id).getBasePrice());
+                    float units = Math.round((i + 1) * CitadelOps.MINING_PLANET_CREDITS_PER_TIER / price * 10f) / 10f;
+                    out.merge(id, units, Float::sum);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The same goods times the crew factor, to one decimal. */
+    public static Map<String, Float> scaled(Map<String, Float> goods, float factor) {
+        Map<String, Float> out = new LinkedHashMap<>();
+        for (Map.Entry<String, Float> e : goods.entrySet()) {
+            out.put(e.getKey(), Math.round(e.getValue() * factor * 10f) / 10f);
+        }
+        return out;
+    }
+
+    /** Puts the goods in the hold as space allows and tallies them. True if the hold ran out of room. */
+    static boolean deliver(CargoAPI cargo, Map<String, Float> goods, Map<String, Float> tally) {
+        boolean full = false;
+        for (Map.Entry<String, Float> e : goods.entrySet()) {
+            float amount = Math.min(e.getValue(), Math.max(0f, cargo.getSpaceLeft()));
+            if (amount < e.getValue()) full = true;
+            if (amount <= 0f) continue;
+            cargo.addCommodity(e.getKey(), amount);
+            tally.merge(e.getKey(), amount, Float::sum);
+        }
+        return full;
+    }
+
     /** Raw materials a day of work yields here, by commodity id. Empty if the planet has none. */
     public static Map<String, Float> materials(PlanetAPI p) {
         Map<String, Float> out = new LinkedHashMap<>();
@@ -119,16 +186,8 @@ public final class PlanetMining {
                     + " heavy machinery.";
         }
         ops.planetMiningActive = true;
-        Map<String, Float> mats = materials(p);
-        boolean full = false;
-        for (Map.Entry<String, Float> e : mats.entrySet()) {
-            float room = cargo.getSpaceLeft();
-            float amount = Math.min(e.getValue(), Math.max(0f, room));
-            if (amount < e.getValue()) full = true;
-            if (amount <= 0f) continue;
-            cargo.addCommodity(e.getKey(), amount);
-            ops.planetExtractedThisWeek.merge(e.getKey(), amount, Float::sum);
-        }
+        Map<String, Float> mats = scaled(materials(p), CitadelOps.crewFactor(fleet));
+        boolean full = deliver(cargo, mats, ops.planetExtractedThisWeek);
         if (++ops.planetDaysThisWeek >= 7) {
             String got = describe(ops.planetExtractedThisWeek);
             Global.getSector().getCampaignUI().addMessage("Working " + p.getName() + " this week: "
@@ -168,7 +227,7 @@ public final class PlanetMining {
     }
 
     /** Rolls the day's accident. Deaths scale with the hazard; the cause comes from the planet's worst trait. */
-    private static void accidents(CampaignFleetAPI fleet, CitadelOps ops, PlanetAPI p, float hazard) {
+    static void accidents(CampaignFleetAPI fleet, CitadelOps ops, PlanetAPI p, float hazard) {
         if (RNG.nextFloat() >= accidentChance(hazard)) return;
         int base = ACCIDENT_DEATHS_MIN + RNG.nextInt(ACCIDENT_DEATHS_MAX - ACCIDENT_DEATHS_MIN + 1);
         CargoAPI cargo = fleet.getCargo();

@@ -5,4 +5,15 @@
 	},
 	# Key that arms (press twice) and aborts (press once) the scuttle. LWJGL key code; 37 is K.
 	"tdso_scuttleKey":37,
+	# Campaign effect sprites (tools/build_fx.py). Listed here so the game loads them at start.
+	"graphics":{
+		"tdso_fx":{
+			"rift":"graphics/fx/tdso_rift.png",
+			"glow":"graphics/fx/tdso_glow.png",
+			"smoke":"graphics/fx/tdso_smoke.png",
+			"debris0":"graphics/fx/tdso_debris0.png",
+			"debris1":"graphics/fx/tdso_debris1.png",
+			"debris2":"graphics/fx/tdso_debris2.png",
+		},
+	},
 }

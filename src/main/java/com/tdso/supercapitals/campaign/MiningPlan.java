@@ -31,8 +31,12 @@ public final class MiningPlan {
         repairs = CitadelOps.fleetRepairSuppliesPerDay(fleet);
         machineryOnHand = fleet.getCargo().getCommodityQuantity(Commodities.HEAVY_MACHINERY);
         totalWear = CitadelOps.MINING_MACHINERY_WEAR_PER_DAY;
-        yield = upkeep * (1f + surplus);
+        crew = CitadelOps.crewFactor(fleet);
+        yield = upkeep * (1f + surplus) * crew;
     }
+
+    /** CitadelOps.crewFactor: 1 at minimum crew, down to 25% short-handed, up to 200% at full berths. */
+    public final float crew;
 
     /** Mining duty in an asteroid belt: upkeep plus MINING_SURPLUS. */
     public static MiningPlan of(CampaignFleetAPI fleet) {
@@ -64,11 +68,12 @@ public final class MiningPlan {
         Color h = Misc.getHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
         if (surplus > 0f) {
-            t.addPara("Each day: %s supplies mined (upkeep %s, plus %s).", pad, h, String.format("%.1f", yield),
-                    String.format("%.1f", upkeep), Math.round(surplus * 100f) + "%");
+            t.addPara("Each day: %s supplies mined (upkeep %s, plus %s, at %s crew output).", pad, h,
+                    String.format("%.1f", yield), String.format("%.1f", upkeep), Math.round(surplus * 100f) + "%",
+                    Math.round(crew * 100f) + "%");
         } else {
-            t.addPara("Each day: %s supplies mined, enough for the fleet's upkeep and nothing more.", pad, h,
-                    String.format("%.1f", yield));
+            t.addPara("Each day: %s supplies mined (the fleet's upkeep at %s crew output).", pad, h,
+                    String.format("%.1f", yield), Math.round(crew * 100f) + "%");
         }
         if (repairsOn()) {
             t.addPara(String.format("Repairs are on: the fleet is spending %.1f supplies a day on repairs and "

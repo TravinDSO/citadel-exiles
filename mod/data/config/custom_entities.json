@@ -1,0 +1,31 @@
+{
+	# Citadel Exiles: invisible effect carriers. They draw, but cannot be clicked, targeted or seen on the map.
+
+	# The rift the Citadel is thrown out of at the wormhole start, with its fire and debris.
+	"tdso_rift_fx":{
+		"defaultName":"Rift",
+		"defaultRadius":0,
+		"showInCampaign":true,
+		"showIconOnMap":false,
+		"showNameOnMap":false,
+		"renderCircleIndicator":false,
+		"interactable":false,
+		"tags":["non_clickable", "no_entity_tooltip"],
+		"layers":[BELOW_STATIONS, ABOVE],
+		"pluginClass":"com.tdso.supercapitals.campaign.arrival.RiftFxPlugin",
+	},
+
+	# Flashing red alarm lights on the Citadel while her hull is critical.
+	"tdso_alarm_fx":{
+		"defaultName":"Alarm lights",
+		"defaultRadius":0,
+		"showInCampaign":true,
+		"showIconOnMap":false,
+		"showNameOnMap":false,
+		"renderCircleIndicator":false,
+		"interactable":false,
+		"tags":["non_clickable", "no_entity_tooltip"],
+		"layers":[ABOVE],
+		"pluginClass":"com.tdso.supercapitals.campaign.arrival.AlarmLightsPlugin",
+	},
+}

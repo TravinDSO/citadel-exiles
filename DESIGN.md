@@ -164,7 +164,7 @@ New-game option "A stranded commander. A wounded battle carrier..." (`data/campa
 |---|---|
 | Player faction name | Citadel Exiles |
 | Crew | 85% of minimum (5950 / 7000) |
-| Hull / armor / CR | 65% / 45% (every cell) / 30% |
+| Hull / armor / CR | 10% / 20% (every cell) / 15%: critical, one step above terminal. Red alarm lights flash until repairs bring the hull to 25% (`arrival/CriticalAlarm`) |
 | Wings | 2 of 16 bays fitted; the 14 stripped wings go to cargo |
 | Cargo | 200 supplies, 40 heavy machinery, 20,000 credits |
 | Location | random uninhabited, unflagged system 4-10 LY from the nearest market (fallback: Corvus) |
@@ -225,16 +225,18 @@ Run by `CitadelCampaignScript` whenever a Citadel is in the player fleet; state 
 The crews work one duty a day (`tdso_crew_duty`, opens a menu). Field repairs only run on Repairs duty;
 yard work at a dock is unaffected. Duties needing a place also need the fleet to hold position.
 
+**Crew output (all duties, Restoration included):** a factor on every duty's daily output, from `CitadelOps.crewFactor`: 1.0 at the fleet's minimum crew; below it crew / minimum, floor 0.25; above it a straight line to 2.0 at the fleet's maximum crew (unmothballed ships). Mining supplies and goods, skimming fuel, drill CR, refining limits, fabrication, Restoration and survey prep speed all scale. Where output uses inputs (fabrication, Restoration supplies, refining), inputs scale with it, so the cost per unit stays the same.
+
 | Duty | Where | Cost | Gain |
 |---|---|---|---|
 | Restoration (default, was "Repairs") | anywhere | per Restoration | the wormhole-damage queue away from a dock |
 | Restoration + planet work | holding beside a planet with no colony or owner (condition-only market, radius + 400), >= 20 heavy machinery | 0.25 heavy machinery/day; crew lost to accidents | Restoration as normal, plus supplies = upkeep x 1.00 (no surplus, repairs not covered; v0.13), plus raw materials per day by resource tier (1st..5th): ore 1-5, rare ore 0.4-2, volatiles / organics / food (farmland) 0.5-2; capped by cargo space; weekly message |
-| Mining | asteroid belt/field/ring, >= 20 heavy machinery | 0.25 heavy machinery/day | upkeep x 1.1. Upkeep = ships' monthly maintenance / 30 + personnel + over-capacity costs. Since v0.13 supplies spent on repairs and CR recovery are not covered (before, they were, for extra heavy machinery) |
+| Mining | asteroid belt/field/ring, or beside an unclaimed terran/rocky/barren planet (radius + survey range); >= 20 heavy machinery | 0.25 heavy machinery/day; planetside accidents as for Restoration planet work | upkeep x 1.1, plus ore: 60 ore + 3 rare ore/day from asteroids, or 30 ore/day from a planet plus 120 credits' worth per tier of each resource condition (ore, rare ore, volatiles, organics, food; units = credits / base price), as cargo space allows. Refining: 120 ore + 20 rare ore smelted/day (2:1), up to 30 supplies (2 metals each) or 12 heavy machinery (2 metals + 0.25 rare metal) a day. One belt day = 15 supplies after refining, about 4 days of Citadel upkeep. Upkeep = ships' monthly maintenance / 30 + personnel + over-capacity costs. Since v0.13 supplies spent on repairs and CR recovery are not covered (before, they were, for extra heavy machinery) |
 | Fuel skimming | gas giant (within 500 of surface) or the star's charge band | — | 15 fuel/day (gas giant), 8/day (star), up to tank room |
 | Readiness drills | anywhere | 4 supplies/day | +2% CR/day up to max (longer jump range) |
 | Fabrication | anywhere | 3 supplies + 1 heavy machinery per pack, pro-rata | 1 spare airframe pack per 3 days, max 10 |
 | Survey prep | beside a planet needing a full survey (radius + 400) | — | three stages in order, each cutting that cost by up to 50% (never below the game's 5 / crew 10): heavy machinery (5 days), supplies (7 days), crew (9 days); 21 days total at full readiness; progress kept per planet. Since v0.13 no mining meanwhile: the fleet pays upkeep while it waits (before, it cut costs to the minimum and mined to break even) |
-| Refining (supplies / heavy machinery) — v0.14 | anywhere, >= 20 heavy machinery | 0.25 heavy machinery/day while working | smelts up to 30 ore/day (2 ore -> 1 metal) and 8 rare ore/day (2 -> 1 rare metal), then makes up to 8 supplies/day (2 metals each) or 4 heavy machinery/day (2 metals + 0.25 rare metal each). Uses any ore/metals in the holds, mined or bought. Follows vanilla's Refining -> Heavy Industry chain; the labor adds value: 4 ore (~40 cr) -> 1 supply (~100 cr), 4 ore + 0.5 rare ore (~65 cr) -> 1 heavy machinery (~150 cr). Two menu entries, one per product |
+| Refining (supplies / heavy machinery) — v0.14 | anywhere, >= 20 heavy machinery | 0.25 heavy machinery/day while working | smelts up to 120 ore/day (2 ore -> 1 metal) and 20 rare ore/day (2 -> 1 rare metal), then makes up to 30 supplies/day (2 metals each) or 12 heavy machinery/day (2 metals + 0.25 rare metal each). Uses any ore/metals in the holds, mined or bought. Follows vanilla's Refining -> Heavy Industry chain; the labor adds value: 4 ore (~40 cr) -> 1 supply (~100 cr), 4 ore + 0.5 rare ore (~65 cr) -> 1 heavy machinery (~150 cr). Two menu entries, one per product |
 
 - **Spare airframes:** vanilla replaces fighters free after battle, so airframes are a combat boost
   instead. While any are racked, the Citadel's fighter refit time is x0.65 and the replacement rate
