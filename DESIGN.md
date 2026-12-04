@@ -228,6 +228,37 @@ Every Citadel's special systems can be knocked offline, not just the wormhole st
 - Autoresolved battles (no combat) can't be measured, so only losing the ship damages systems there.
 - Each Citadel's own crews work her queue each day, with the same field/dock rules and costs as above.
 
+### Open items (v0.16)
+
+Tracked in GitHub issue #1 (https://github.com/TravinDSO/citadel-exiles/issues/1).
+
+**Check before release (one play test):**
+1. Wings in broken bays: bays are cut from the end (`getNumFighterBays` -1 per broken bay), so "Fighter bay 3"
+   can be listed while bay 16's wing stops launching. Check whether refit leaves that wing or moves it to cargo.
+2. Battles with several fights: assumed `reportBattleOccurred` fires once per battle, with engagements adding
+   up. If it fires per engagement, each gets its own roll (a little harsher than intended).
+3. Old save conversion: a 0.15 save mid-restoration should keep its progress and drop the old perma-mod.
+4. Balance: about 1.5 bays per hard fight is simulated, not play tested.
+
+**Gaps:**
+5. Autoresolved battles only damage systems on a loss. Could estimate from the hull she lost.
+6. Citadel Restoration only lists Citadels in the fleet; a wreck's damage is invisible until reclaimed.
+7. Systems only break after the battle. Could fail mid-combat at hull thresholds (more dramatic, more work).
+8. Bay jobs are numbered but not tied to a slot. Either disable that exact bay or show "N of 16 bays offline".
+
+**Not built yet:**
+9. Combat readouts: per-system offline lines, and Damage Control progress toward its caps.
+10. Vanilla skills: let the d-mod avoid/acquire stats (`DMOD_AVOID_PROB_MOD`, `DMOD_ACQUIRE_PROB_MOD`) cut
+    Wormhole Tech damage too.
+11. Pay to repair at a dock: credits for an instant fix, like vanilla restore.
+12. Partial damage: a damaged Siege Drive or nuke tube works at reduced strength instead of off.
+13. Move exposure values and damage rates into `settings.json`.
+
+**Release prep:** version 0.16.0 in `mod_info.json`, turn "Unreleased" in the changelog into 0.16.0, update
+the mod description, `packageRelease`.
+
+Suggested order: 1-4 first; then 6 and 9 (most value for the least work); 7 and 12 are bigger design changes.
+
 ## Citadel campaign systems (v0.8)
 
 Run by `CitadelCampaignScript` whenever a Citadel is in the player fleet; state in `CitadelOps`
