@@ -2,6 +2,26 @@
 
 [DESIGN.md](DESIGN.md) has the details and numbers for every version.
 
+## 0.15.0
+- **Four Citadel designs.** The wormhole start asks which pattern your Citadel was built to: Keep (the
+  original), Spearhead, Monolith or Asteroid. All four have the same stats, guns and air group; only the
+  look differs. Each has its own painted sprite. Existing saves keep the Keep pattern.
+- **Rift arrival.** The wormhole start opens with the Citadel thrown out of a rift, on fire, with escort
+  wrecks and debris. She drifts and turns slowly until you give her a move order. The game's crew and
+  combat readiness popups wait until the briefing.
+- **Critical start.** She arrives with 10% hull, 20% armor and 15% CR. Red alarm lights flash on her until
+  repairs bring the hull above 25%.
+- **New XO's briefing window.** The briefing now opens in a two-page window, so all the text fits.
+- **Mining yields ore.** In an asteroid belt, field or ring: 60 ore and 3 rare ore a day, on top of the
+  supplies.
+- **Planet mining.** Mining also works beside an unclaimed terran, rocky or barren planet: 30 ore a day,
+  plus more for each resource the planet has (ore, rare ore, volatiles, organics, food). Planetside work
+  can kill crew in accidents.
+- **Faster refining.** Up to 120 ore and 20 rare ore smelted a day, and up to 30 supplies or 12 heavy
+  machinery made a day. The ratios are the same.
+- **Crew output.** Every crew duty, Restoration included, scales with crew: 100% at minimum crew, down to
+  25% short-handed, up to 200% with every berth filled. The cost per unit stays the same.
+
 ## 0.14.1
 - Renamed from *TDSO Super Capitals* to **Citadel Exiles**. The mod folder and jar are now `CitadelExiles`;
   the mod id (`tdso_supercapitals`) and every internal id are unchanged, so saves carry over. Delete the old

@@ -2,7 +2,7 @@
     "id": "tdso_supercapitals",
     "name": "Citadel Exiles",
     "author": "Travin",
-    "version": "0.14.1",
+    "version": "0.15.0",
     "description": "The Citadel-class battle carrier: a 1.5 km flying fortress with flak, nukes and a huge air group. Includes a stranded-by-a-wormhole campaign start, a red-line jump drive, crew duties (mining, refining, survey prep, repairs), a scuttle charge, and a wreck you can reboot if she falls.",
     "gameVersion": "0.98.5a-RC8",
     "dependencies": [],

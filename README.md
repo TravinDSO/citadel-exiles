@@ -7,8 +7,7 @@ torpedoes. It anchors a fight, and it is slow and costly to bring back afterward
 The mod builds a whole campaign around owning one ship that big: a hard start where she's stranded far from
 home, a jump drive of her own, crews that work the ship between battles, and a way back if she falls.
 
-> **Status:** playable, in active development. The ship sprite is a placeholder drawn by a script.
-> Expect balance changes between versions. Saves carry forward between versions unless the changelog says
+> **Status:** playable, in active development. Expect balance changes between versions. Saves carry forward between versions unless the changelog says
 > otherwise.
 
 ## Requirements
@@ -32,7 +31,8 @@ progress breaks that save.
 ## Getting the Citadel
 
 - **New game:** pick the start *"A stranded commander. A wounded battle carrier. A wormhole that went
-  wrong."* (hard). She arrives badly damaged and short of crew, with nothing else in the fleet.
+  wrong."* (hard). Pick one of four designs (Keep, Spearhead, Monolith or Asteroid). She is thrown out of a
+  rift barely alive and short of crew, with nothing else in the fleet.
 - **Mission:** *Citadel Trial* in the Missions menu, to try her in combat.
 
 ## Features
@@ -53,10 +53,12 @@ progress breaks that save.
 - **Red Line Jump:** charge the drive beside a star for a week, then jump straight to a system 6-10
   light-years away. Emergency jumps from a partial charge can fall short. She crawls in hyperspace.
 - **Launch Scout:** send her scout wing to survey a nearby system and file a report.
-- **Crew Duty:** her crews work one job a day:
+- **Crew Duty:** her crews work one job a day. Every duty goes faster with more crew, up to double at full
+  berths:
   - **Restoration** of the wormhole damage. Beside an unclaimed planet, they also work it for upkeep and raw
     materials, at a risk of fatal accidents that rises with the planet's hazard.
-  - **Mining** in an asteroid belt.
+  - **Mining** for supplies and ore in an asteroid belt, or beside an unclaimed terran or rocky planet,
+    which also gives up its other resources.
   - **Fuel skimming** at a gas giant or a star.
   - **Readiness drills.**
   - **Fabrication** of spare fighter airframes.
@@ -101,7 +103,8 @@ Java 17 runs the build.
 |---|---|
 | `mod/` | The mod as the game sees it: data, graphics, `mod_info.json`, and the built jar |
 | `src/main/java/` | Java source for the jar |
-| `tools/build_hull.py` | Generates the Citadel's hull file, placeholder sprite and mission icon (needs Pillow) |
+| `tools/build_hull.py` | Generates the four Citadel hull files, their sprites (from the paintings in `art/codex/`) and the mission icon (needs Pillow) |
+| `tools/build_fx.py` | Builds the rift arrival's effect sprites in `mod/graphics/fx/` (needs Pillow) |
 | `tools/check_variant.py` | Checks ship variants against their hulls without starting the game |
 | `tools/JaninoCheck.java` | Checks that loose scripts in `mod/data` compile the way the game compiles them |
 
