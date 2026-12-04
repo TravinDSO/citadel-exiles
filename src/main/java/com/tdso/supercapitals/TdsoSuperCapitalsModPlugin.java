@@ -15,10 +15,11 @@ public class TdsoSuperCapitalsModPlugin extends BaseModPlugin {
 
     @Override
     public void onGameLoad(boolean newGame) {
-        Restoration r = Restoration.get();
-        if (r != null && !r.complete && !Global.getSector().hasScript(RestorationScript.class)) {
+        Restoration.migrate();
+        com.tdso.supercapitals.campaign.SystemDamage.clear();
+        if (!Global.getSector().hasScript(RestorationScript.class)) {
             Global.getSector().addScript(new RestorationScript());
-            LOG.info("tdso_supercapitals: restoration script re-attached");
+            LOG.info("tdso_supercapitals: restoration script attached");
         }
         if (!Global.getSector().hasScript(CitadelCampaignScript.class)) {
             Global.getSector().addScript(new CitadelCampaignScript());
@@ -28,14 +29,37 @@ public class TdsoSuperCapitalsModPlugin extends BaseModPlugin {
         Global.getSector().unregisterPlugin(com.tdso.supercapitals.campaign.wreck.TdsoCampaignPlugin.ID);
         Global.getSector().registerPlugin(new com.tdso.supercapitals.campaign.wreck.TdsoCampaignPlugin());
         tagCitadels();
+        stripOldPermaMod();
 
         if (CitadelOps.playerHasCitadel()) {
             CitadelCampaignScript.grantAbilities(true);
             RedLineIntel.ensure();
+            com.tdso.supercapitals.campaign.RestorationIntel.ensure();
         }
         com.tdso.supercapitals.campaign.wreck.CitadelWreck w = com.tdso.supercapitals.campaign.wreck.CitadelWreck.get();
         if (w != null) LOG.info("tdso_supercapitals: Citadel wreck waiting to be reclaimed");
-        LOG.info("tdso_supercapitals: loaded" + (r == null ? "" : ", restoration " + r.offlineCount() + " jobs left"));
+        LOG.info("tdso_supercapitals: loaded, " + Restoration.registry().size() + " Citadel repair records");
+    }
+
+    /**
+     * Before v0.16 the wormhole start added Wormhole Tech (then "Wormhole Damage") as a perma-mod and
+     * removed it when repairs were done. It is now built into every Citadel hull, so drop the old copy.
+     */
+    private static void stripOldPermaMod() {
+        try {
+            java.util.List<com.fs.starfarer.api.fleet.FleetMemberAPI> members =
+                    new java.util.ArrayList<>(Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy());
+            com.tdso.supercapitals.campaign.wreck.CitadelWreck w = com.tdso.supercapitals.campaign.wreck.CitadelWreck.get();
+            if (w != null && w.member != null) members.add(w.member);
+            for (com.fs.starfarer.api.fleet.FleetMemberAPI m : members) {
+                if (CitadelOps.isCitadel(m) && m.getVariant().getPermaMods().contains(Restoration.HULLMOD)) {
+                    m.getVariant().removePermaMod(Restoration.HULLMOD);
+                    m.updateStats();
+                }
+            }
+        } catch (Throwable t) {
+            LOG.warn("tdso_supercapitals: could not update the Wormhole Tech mod on older saves", t);
+        }
     }
 
     /**

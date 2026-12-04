@@ -64,13 +64,13 @@ public class WormholeStart implements Script {
         damageShip(citadel);
 
         int offlineBays = Math.max(0, citadel.getHullSpec().getFighterBays() - WINGS_KEPT);
-        Restoration r = Restoration.createForWormholeStart(citadel.getId(), offlineBays);
+        Restoration r = Restoration.createForWormholeStart(citadel, offlineBays);
         r.status = "Damage assessed. Restoration starts tomorrow.";
-        sector.getPersistentData().put(Restoration.PERSIST_KEY, r);
-        sector.addScript(new RestorationScript());
-        RestorationIntel intel = new RestorationIntel();
-        intel.setImportant(true);
-        sector.getIntelManager().addIntel(intel, true);
+        sector.getPersistentData().put(Restoration.WORMHOLE_START_KEY, true);
+        if (!sector.hasScript(RestorationScript.class)) sector.addScript(new RestorationScript());
+        RestorationIntel.ensure();
+        RestorationIntel intel = RestorationIntel.get();
+        if (intel != null) intel.setImportant(true);
 
         citadel.updateStats();
         fleet.getFleetData().setSyncNeeded();
@@ -82,7 +82,7 @@ public class WormholeStart implements Script {
                 + fleet.getCargo().getCrew() + " crew");
     }
 
-    /** Keep the first wings, strip the rest, add the Wormhole Damage mod. Returns stripped wing ids. */
+    /** Keep the first wings, strip the rest. Returns stripped wing ids. (Wormhole Tech is built into the hull.) */
     private List<String> damageVariant(FleetMemberAPI citadel) {
         ShipVariantAPI v = citadel.getVariant().clone();
         v.setSource(VariantSource.REFIT);
@@ -95,7 +95,6 @@ public class WormholeStart implements Script {
                 v.setWingId(i, null);
             }
         }
-        v.addPermaMod(Restoration.HULLMOD);
         citadel.setVariant(v, false, true);
         return spare;
     }

@@ -35,7 +35,7 @@ public class CitadelCampaignScript implements EveryFrameScript {
         ScoutMission.track(ops, days);
         if (CitadelOps.findCitadel(fleet) == null) return;
 
-        if (!ops.briefingShown && Restoration.get() != null) maybeShowBriefing(ops, amount);
+        if (!ops.briefingShown && Restoration.isWormholeStart()) maybeShowBriefing(ops, amount);
 
         // Rebooted from her wreck: limping, dark, nothing else works until her systems are back online.
         if (ops.terminal) {

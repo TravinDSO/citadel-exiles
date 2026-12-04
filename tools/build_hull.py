@@ -239,7 +239,7 @@ class Design:
             "bounds": [round(c, 1) for p in self.outline for c in p],
             "builtInMods": ["reinforcedhull", "armoredweapons", "distributed_fire_control",
                             "missleracks", "tdso_damage_control", "tdso_magazine_resupply",
-                            "tdso_citadel_command"],
+                            "tdso_wormhole_damage", "tdso_citadel_command"],
             "builtInWeapons": {},
             "center": [self.w // 2, CY],
             "collisionRadius": int(math.ceil(reach + 10)),

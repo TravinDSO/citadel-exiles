@@ -5,7 +5,7 @@ import com.fs.starfarer.api.campaign.BaseCampaignEventListener;
 import com.fs.starfarer.api.campaign.BattleAPI;
 import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 
-/** Watches the player's battles for the Citadel going down. Added (transient) on every game load. */
+/** Watches the player's battles: the Citadel going down, and battle damage to her Wormhole Tech. Added (transient) on every game load. */
 public class CitadelLossListener extends BaseCampaignEventListener {
 
     public CitadelLossListener() {
@@ -19,6 +19,11 @@ public class CitadelLossListener extends BaseCampaignEventListener {
             CitadelWreck.checkAfterBattle();
         } catch (Throwable t) {
             Global.getLogger(CitadelLossListener.class).error("tdso: Citadel loss check failed", t);
+        }
+        try {
+            com.tdso.supercapitals.campaign.SystemDamage.afterBattle(Global.getSector().getPlayerFleet());
+        } catch (Throwable t) {
+            Global.getLogger(CitadelLossListener.class).error("tdso: Wormhole Tech battle damage failed", t);
         }
     }
 }

@@ -2,6 +2,15 @@
 
 [DESIGN.md](DESIGN.md) has the details and numbers for every version.
 
+## Unreleased
+- **Wormhole Tech can be damaged.** The hullmod formerly called *Wormhole Damage* is now **Wormhole Tech**,
+  built into every Citadel. Heavy battle damage can knock her special systems offline: fighter bays most
+  easily, then Magazine Resupply, the missile racks, Damage Control, the nukes, and the Siege Drive least.
+  A hard fight usually costs a bay or two. Low combat readiness makes it worse, and losing the ship wrecks
+  many systems at once. Repairs work as before (Restoration duty in the field, faster at a dock), for
+  every Citadel you own.
+- Fixed a crash when opening Citadel Restoration in the Fleet log.
+
 ## 0.15.0
 - **Four Citadel designs.** The wormhole start asks which pattern your Citadel was built to: Keep (the
   original), Spearhead, Monolith or Asteroid. All four have the same stats, guns and air group; only the

@@ -57,7 +57,7 @@ public class MiningRunAbility extends BaseToggleAbility {
         if (fleet == null || ops == null) return;
         String rocks = CitadelOps.asteroidsHere(fleet);
         if (isActive() && ops.miningStatus != null && !ops.miningStatus.isEmpty()) {
-            tooltip.addPara(ops.miningStatus, h, 10f);
+            tooltip.addPara("%s", 10f, h, ops.miningStatus);
         } else if (rocks != null) {
             tooltip.addPara("Asteroids here: " + rocks + ".", Misc.getPositiveHighlightColor(), 10f);
         } else {

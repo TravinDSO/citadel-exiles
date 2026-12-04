@@ -15,9 +15,9 @@ import com.tdso.supercapitals.campaign.Restoration;
 import java.util.List;
 
 /**
- * Wormhole Damage: added as a permanent mod to the stranded Citadel by the wormhole start.
- * Switches subsystems off according to the saved Restoration state and is removed when
- * every repair job is finished.
+ * Wormhole Tech (id tdso_wormhole_damage, kept for saves): built into every Citadel hull.
+ * Switches her special systems off according to her saved Restoration record, and records the
+ * damage she takes in combat so the battle can knock systems offline (SystemDamage).
  */
 public class TdsoWormholeDamage extends BaseHullMod {
 
@@ -36,6 +36,7 @@ public class TdsoWormholeDamage extends BaseHullMod {
     }
 
     public void advanceInCombat(ShipAPI ship, float amount) {
+        com.tdso.supercapitals.campaign.SystemDamage.track(ship, amount);
         Restoration r = Restoration.forMember(ship.getFleetMemberId());
         if (r == null || !ship.isAlive()) return;
 
@@ -56,7 +57,7 @@ public class TdsoWormholeDamage extends BaseHullMod {
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine != null && ship == engine.getPlayerShip()) {
             engine.maintainStatusForPlayerShip("tdso_wormhole_damage", "graphics/icons/intel/damage.png",
-                    "Wormhole damage", r.offlineCount() + " subsystems offline", true);
+                    "Wormhole Tech", r.offlineCount() + " subsystems offline", true);
         }
     }
 
@@ -66,10 +67,14 @@ public class TdsoWormholeDamage extends BaseHullMod {
 
     public void addPostDescriptionSection(TooltipMakerAPI tooltip, HullSize hullSize, ShipAPI ship,
                                           float width, boolean isForModSpec) {
-        Restoration r = ship == null ? null : Restoration.forMember(ship.getFleetMemberId());
-        if (r == null) return;
+        if (ship == null || isForModSpec) return;
         float pad = 10f;
-        tooltip.addPara("Still offline:", pad);
+        Restoration r = Restoration.forMember(ship.getFleetMemberId());
+        if (r == null) {
+            tooltip.addPara("All Wormhole Tech systems online.", Misc.getPositiveHighlightColor(), pad);
+            return;
+        }
+        tooltip.addPara("Offline:", Misc.getNegativeHighlightColor(), pad);
         for (Restoration.Job j : r.jobs) {
             if (j.done) continue;
             String where = j.needsDock ? " (needs a dock)" : "";
