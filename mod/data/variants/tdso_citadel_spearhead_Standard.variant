@@ -1,0 +1,129 @@
+{
+    "displayName": "Standard",
+    "fluxCapacitors": 50,
+    "fluxVents": 50,
+    "goalVariant": true,
+    "hullId": "tdso_citadel_spearhead",
+    "hullMods": [
+        "heavyarmor"
+    ],
+    "permaMods": [],
+    "sMods": [],
+    "variantId": "tdso_citadel_spearhead_Standard",
+    "wings": [
+        "tdso_broadsword_wing",
+        "tdso_broadsword_wing",
+        "tdso_broadsword_wing",
+        "tdso_broadsword_wing",
+        "tdso_thunder_wing",
+        "tdso_thunder_wing",
+        "tdso_thunder_wing",
+        "tdso_thunder_wing",
+        "tdso_longbow_wing",
+        "tdso_longbow_wing",
+        "tdso_longbow_wing",
+        "tdso_longbow_wing",
+        "tdso_xyphos_wing",
+        "tdso_xyphos_wing",
+        "tdso_xyphos_wing",
+        "tdso_xyphos_wing"
+    ],
+    "weaponGroups": [
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "LG 00": "hellbore",
+                "LG 01": "hellbore"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "LG 02": "mark9",
+                "LG 03": "mark9"
+            }
+        },
+        {
+            "autofire": false,
+            "mode": "ALTERNATING",
+            "weapons": {
+                "NK 00": "tdso_nuke_launcher",
+                "NK 01": "tdso_nuke_launcher"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "LM 00": "squall",
+                "LM 01": "squall",
+                "MM 00": "harpoonpod",
+                "MM 01": "harpoonpod",
+                "MM 02": "harpoonpod",
+                "MM 03": "harpoonpod",
+                "MM 04": "harpoonpod",
+                "MM 05": "harpoonpod"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "LM 02": "locust",
+                "LM 03": "locust",
+                "MM 06": "pilum",
+                "MM 07": "pilum",
+                "MM 08": "pilum",
+                "MM 09": "pilum"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "LG 04": "devastator",
+                "LG 05": "devastator"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "FK 00": "tdso_flak_battery",
+                "FK 01": "tdso_flak_battery",
+                "FK 02": "tdso_flak_battery",
+                "FK 03": "tdso_flak_battery",
+                "FK 04": "tdso_flak_battery",
+                "FK 05": "tdso_flak_battery",
+                "FK 06": "tdso_flak_battery",
+                "FK 07": "tdso_flak_battery",
+                "FK 08": "tdso_flak_battery",
+                "FK 09": "tdso_flak_battery",
+                "FK 10": "tdso_flak_battery",
+                "FK 11": "tdso_flak_battery",
+                "FK 12": "tdso_flak_battery",
+                "FK 13": "tdso_flak_battery",
+                "FK 14": "tdso_flak_battery",
+                "FK 15": "tdso_flak_battery",
+                "FK 16": "tdso_flak_battery",
+                "FK 17": "tdso_flak_battery",
+                "FK 18": "tdso_flak_battery",
+                "FK 19": "tdso_flak_battery"
+            }
+        },
+        {
+            "autofire": true,
+            "mode": "LINKED",
+            "weapons": {
+                "PD 00": "vulcan",
+                "PD 01": "vulcan",
+                "PD 02": "vulcan",
+                "PD 03": "vulcan",
+                "PD 04": "vulcan",
+                "PD 05": "vulcan"
+            }
+        }
+    ]
+}

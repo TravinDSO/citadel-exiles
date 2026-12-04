@@ -46,7 +46,7 @@ public class TdsoSuperCapitalsModPlugin extends BaseModPlugin {
         try {
             for (com.fs.starfarer.api.fleet.FleetMemberAPI m
                     : Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy()) {
-                if (CitadelOps.HULL_ID.equals(m.getHullId())
+                if (CitadelOps.isCitadel(m)
                         && !m.getVariant().hasTag(com.fs.starfarer.api.impl.campaign.ids.Tags.VARIANT_UNBOARDABLE)) {
                     m.getVariant().addTag(com.fs.starfarer.api.impl.campaign.ids.Tags.VARIANT_UNBOARDABLE);
                 }

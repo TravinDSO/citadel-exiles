@@ -1,9 +1,25 @@
 id,trigger,conditions,script,text,options,notes
 tdsoWormholeStart,AddNewGameChoices,,"SetTooltip tdsoWormhole ""You are not from here. A wormhole accident threw the Citadel-class battle carrier across the stars and into the Persean Sector, alone.\n\nThe ship is badly damaged: armor at 45%, most fighter bays and key subsystems offline, and just short of minimum crew. Crews can restore her with supplies and heavy machinery; the complex systems need a dock.\n\nHard start.""",,9:tdsoWormhole:A stranded commander. A wounded battle carrier. A wormhole that went wrong. (hard),
-tdsoWormholePicked,NewGameOptionSelected,$option == tdsoWormhole,"NGCAddShip tdso_citadel_Standard
-FireAll TdsoWormholeDifficulty","The wormhole spat you out somewhere on the fringe. Half the decks are dark. Damage control reports the armor at less than half strength, fourteen fighter bays wrecked, and the Siege Drive, the nuclear tubes and the extended missile racks offline.
+tdsoWormholePicked,NewGameOptionSelected,$option == tdsoWormhole,FireAll TdsoWormholeDesign,"The wormhole spat you out somewhere on the fringe. Half the decks are dark. Damage control reports the armor at less than half strength, fourteen fighter bays wrecked, and the Siege Drive, the nuclear tubes and the extended missile racks offline.
 
 Nobody here has heard of your people. You are on your own.",,
+tdsoWormholeDesign,TdsoWormholeDesign,,"SetTooltip tdsoDesignKeep ""A thick armored spine run through a broad hangar ring. The original Citadel pattern.""
+SetTooltip tdsoDesignSpearhead ""A broad armored wedge. The air group launches from hangars across the stern.""
+SetTooltip tdsoDesignMonolith ""A chamfered slab of armor. The air group launches down a sunken trench on the centerline.""
+SetTooltip tdsoDesignAsteroid ""A hollowed rock with guns, hangars and drives bolted straight onto the stone.""","Your people built Citadels to more than one pattern. Which was yours?
+
+Every pattern has the same armor, guns and air group. Only her shape differs.","0:tdsoDesignKeep:Keep pattern
+1:tdsoDesignSpearhead:Spearhead pattern
+2:tdsoDesignMonolith:Monolith pattern
+3:tdsoDesignAsteroid:Asteroid pattern",Hull IDs and sprites come from tools/build_hull.py.
+tdsoDesignKeepPicked,NewGameOptionSelected,$option == tdsoDesignKeep,"NGCAddShip tdso_citadel_Standard
+FireAll TdsoWormholeDifficulty",,,
+tdsoDesignSpearheadPicked,NewGameOptionSelected,$option == tdsoDesignSpearhead,"NGCAddShip tdso_citadel_spearhead_Standard
+FireAll TdsoWormholeDifficulty",,,
+tdsoDesignMonolithPicked,NewGameOptionSelected,$option == tdsoDesignMonolith,"NGCAddShip tdso_citadel_monolith_Standard
+FireAll TdsoWormholeDifficulty",,,
+tdsoDesignAsteroidPicked,NewGameOptionSelected,$option == tdsoDesignAsteroid,"NGCAddShip tdso_citadel_asteroid_Standard
+FireAll TdsoWormholeDifficulty",,,
 tdsoWormholeDifficulty,TdsoWormholeDifficulty,,"SetTooltip tdsoWormholeNormal ""Default settings balanced for a challenging experience.""
 SetTooltip tdsoWormholeEasy ""- Your ships take 25% less damage\n- Sensor range increased by 500 units\n- Salvage increased by 50%""",Select the campaign difficulty level.,"0:tdsoWormholeNormal:Normal
 1:tdsoWormholeEasy:Easy",

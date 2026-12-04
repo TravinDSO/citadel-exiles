@@ -14,7 +14,7 @@ and expensive to bring back to full readiness.
 
 | | Value |
 |---|---|
-| Sprite | 520 × 1200 px, nose up |
+| Sprite | 4 designs (Keep, Spearhead, Monolith, Asteroid), each 1200 px long, 440-560 px wide, nose up. Made by `tools/build_hull.py`; hull textures painted with Codex image generation, stored in `art/codex/<hull>_raw.png` |
 | Lore length | ~1.5 km (the sprite is "scale-bent": ~0.75 m/px would give 900 m) |
 | vs Invictus | 2.9× the sprite length (420 px) |
 

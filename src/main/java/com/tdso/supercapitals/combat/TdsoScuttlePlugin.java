@@ -201,7 +201,7 @@ public class TdsoScuttlePlugin extends BaseEveryFrameCombatPlugin {
 
     private static boolean isOurCitadel(ShipAPI s) {
         return s != null && s.getOwner() == 0 && s.isAlive() && !s.isHulk() && !s.isFighter()
-                && s.getHullSpec() != null && CitadelOps.HULL_ID.equals(s.getHullSpec().getBaseHullId());
+                && s.getHullSpec() != null && CitadelOps.isCitadelHull(s.getHullSpec().getBaseHullId());
     }
 
     private static String name(ShipAPI s) {

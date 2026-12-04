@@ -31,7 +31,6 @@ public class WormholeStart implements Script {
 
     private static final Logger LOG = Global.getLogger(WormholeStart.class);
 
-    public static final String HULL_ID = "tdso_citadel";
     public static final String PLAYER_FACTION_NAME = "Citadel Exiles";
     public static final int WINGS_KEPT = 2;
     public static final float CREW_FRACTION_OF_MIN = 0.85f;   // just under minimum crew
@@ -47,7 +46,7 @@ public class WormholeStart implements Script {
         CampaignFleetAPI fleet = sector.getPlayerFleet();
         FleetMemberAPI citadel = null;
         for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
-            if (HULL_ID.equals(m.getHullId())) citadel = m;
+            if (CitadelOps.isCitadel(m)) citadel = m;
         }
         if (citadel == null) {
             LOG.error("TDSO wormhole start: no Citadel in the player fleet; setup skipped");

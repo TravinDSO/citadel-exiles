@@ -4,6 +4,27 @@ tdso_citadel,SHIP,"Less a warship than a mobile anchorage, the Citadel was built
 Two flanking flight pods keep strike craft cycling through the worst of an engagement, while a dense lattice of flak batteries thins incoming missiles and fighters. A pair of nuclear torpedo tubes in the bow ends arguments at range.
 
 The price is paid after the shooting stops. A Citadel that has fought a real battle spends a long time in the yards.",,,,,
+tdso_citadel_spearhead,SHIP,"Spearhead pattern: a broad armored wedge, its air group launching from hangars across the stern.
+
+Less a warship than a mobile anchorage, the Citadel was built on a simple doctrine: a fleet fights better when its center cannot fall. It carries no shield emitters at all. Every ton that would have gone to them went into bulkheads, armor and redundant systems instead, and the result simply absorbs punishment that would gut any other hull.
+
+Two flanking flight pods keep strike craft cycling through the worst of an engagement, while a dense lattice of flak batteries thins incoming missiles and fighters. A pair of nuclear torpedo tubes in the bow ends arguments at range.
+
+The price is paid after the shooting stops. A Citadel that has fought a real battle spends a long time in the yards.",,,,,
+tdso_citadel_monolith,SHIP,"Monolith pattern: a chamfered slab of armor, launching its air group down a sunken trench.
+
+Less a warship than a mobile anchorage, the Citadel was built on a simple doctrine: a fleet fights better when its center cannot fall. It carries no shield emitters at all. Every ton that would have gone to them went into bulkheads, armor and redundant systems instead, and the result simply absorbs punishment that would gut any other hull.
+
+Two flanking flight pods keep strike craft cycling through the worst of an engagement, while a dense lattice of flak batteries thins incoming missiles and fighters. A pair of nuclear torpedo tubes in the bow ends arguments at range.
+
+The price is paid after the shooting stops. A Citadel that has fought a real battle spends a long time in the yards.",,,,,
+tdso_citadel_asteroid,SHIP,"Asteroid pattern: a hollowed rock, its guns, hangars and drives bolted straight onto the stone.
+
+Less a warship than a mobile anchorage, the Citadel was built on a simple doctrine: a fleet fights better when its center cannot fall. It carries no shield emitters at all. Every ton that would have gone to them went into bulkheads, armor and redundant systems instead, and the result simply absorbs punishment that would gut any other hull.
+
+Two flanking flight pods keep strike craft cycling through the worst of an engagement, while a dense lattice of flak batteries thins incoming missiles and fighters. A pair of nuclear torpedo tubes in the bow ends arguments at range.
+
+The price is paid after the shooting stops. A Citadel that has fought a real battle spends a long time in the yards.",,,,,
 tdso_nuke_launcher,WEAPON,"A heavy launch tube for nuclear torpedoes. The weapon is slow and lightly guided, and its armored casing shrugs off most point defense fire. Crews are drilled never to fire it with friendly ships close to the target.",,,,,
 tdso_flak_battery,WEAPON,"A rapid-firing twin flak mount with time-fused shells. Fired in volleys from dozens of mounts at once, it throws a curtain of shrapnel around its carrier that strike craft and missiles must fly through to reach it.",,,,,
 tdso_siegedrive,SHIP_SYSTEM,"Commits the ship to its current heading and lights the main drive. The ship cannot turn or strafe from the moment the drive starts spooling up, and it takes several seconds to build to full burn speed. Weapons and flight operations continue during the burn. When disengaged, braking thrusters shed the extra speed quickly, but the drive needs a long recovery before it can burn again. A hard collision may stall the drive.",Movement,"Locks heading, then slowly builds to a large forward speed boost. Long recovery.",,,

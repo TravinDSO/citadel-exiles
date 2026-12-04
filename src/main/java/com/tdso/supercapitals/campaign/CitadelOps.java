@@ -26,7 +26,24 @@ import java.util.List;
 public class CitadelOps {
 
     public static final String PERSIST_KEY = "tdso_citadel_ops";
+    /** The base design (the Keep). Saves from before the designs existed hold this hull. */
     public static final String HULL_ID = "tdso_citadel";
+    /** Every Citadel design. Same stats and slot IDs; only the look differs. See tools/build_hull.py. */
+    public static final String[] DESIGN_HULL_IDS = {
+            HULL_ID, "tdso_citadel_spearhead", "tdso_citadel_monolith", "tdso_citadel_asteroid"};
+
+    /** True for any Citadel design. Pass a base hull ID: d-mods give ships a "_default_D" hull ID. */
+    public static boolean isCitadelHull(String baseHullId) {
+        if (baseHullId == null) return false;
+        for (String id : DESIGN_HULL_IDS) {
+            if (id.equals(baseHullId)) return true;
+        }
+        return false;
+    }
+
+    public static boolean isCitadel(FleetMemberAPI m) {
+        return m != null && m.getHullSpec() != null && isCitadelHull(m.getHullSpec().getBaseHullId());
+    }
 
     public static final String ABILITY_JUMP = "tdso_red_line_jump";
     public static final String ABILITY_SCOUT = "tdso_launch_scout";
@@ -370,7 +387,7 @@ public class CitadelOps {
     public static FleetMemberAPI findCitadel(CampaignFleetAPI fleet) {
         if (fleet == null) return null;
         for (FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
-            if (HULL_ID.equals(m.getHullId()) && !m.isMothballed()) return m;
+            if (isCitadel(m) && !m.isMothballed()) return m;
         }
         return null;
     }

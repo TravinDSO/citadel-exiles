@@ -31,7 +31,8 @@ public class CitadelWreck {
     public static final String PERSIST_KEY = "tdso_citadel_wreck";
     public static final String WRECK_TAG = "tdso_citadel_wreck";
     public static final String LIFEBOAT_VARIANT = "tdso_lifeboat_Standard";
-    /** Only used to draw the wreck; the ship that comes back is the original fleet member. */
+    /** Only used to draw the wreck; the ship that comes back is the original fleet member.
+     *  Fallback when the lost design has no "<hull>_Standard" variant. */
     public static final String VISUAL_VARIANT = "tdso_citadel_Standard";
 
     /** Share of the Citadel's minimum crew that reaches the lifeboats. */
@@ -70,7 +71,7 @@ public class CitadelWreck {
         if (fleet == null) return;
         FleetMemberAPI lost = null;
         for (FleetMemberAPI m : Misc.getSnapshotMembersLost(fleet)) {
-            if (CitadelOps.HULL_ID.equals(m.getHullId())) {
+            if (CitadelOps.isCitadel(m)) {
                 lost = m;
                 break;
             }
@@ -87,6 +88,16 @@ public class CitadelWreck {
         create(fleet, lost);
     }
 
+    /** The wreck looks like the design that was lost. */
+    private static String visualVariant(FleetMemberAPI lost) {
+        try {
+            String id = lost.getHullSpec().getBaseHullId() + "_Standard";
+            if (Global.getSettings().doesVariantExist(id)) return id;
+        } catch (Throwable ignored) {
+        }
+        return VISUAL_VARIANT;
+    }
+
     private static void create(CampaignFleetAPI fleet, FleetMemberAPI lost) {
         CitadelWreck w = new CitadelWreck();
         w.member = lost;
@@ -99,7 +110,7 @@ public class CitadelWreck {
 
         LocationAPI loc = fleet.getContainingLocation();
         ShipRecoverySpecial.PerShipData ship = new ShipRecoverySpecial.PerShipData(
-                VISUAL_VARIANT, ShipRecoverySpecial.ShipCondition.WRECKED, 0f);
+                visualVariant(lost), ShipRecoverySpecial.ShipCondition.WRECKED, 0f);
         ship.shipName = lost.getShipName();
         DerelictShipEntityPlugin.DerelictShipData params = new DerelictShipEntityPlugin.DerelictShipData(ship, false);
         CustomCampaignEntityAPI e = loc.addCustomEntity(null, "Wreck of the " + lost.getShipName(), Entities.WRECK,

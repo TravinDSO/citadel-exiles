@@ -1,0 +1,719 @@
+{
+    "bounds": [
+        600,
+        0,
+        600,
+        150,
+        555,
+        200,
+        -555,
+        200,
+        -600,
+        155,
+        -600,
+        -155,
+        -555,
+        -200,
+        555,
+        -200,
+        600,
+        -150
+    ],
+    "builtInMods": [
+        "reinforcedhull",
+        "armoredweapons",
+        "distributed_fire_control",
+        "missleracks",
+        "tdso_damage_control",
+        "tdso_magazine_resupply",
+        "tdso_citadel_command"
+    ],
+    "builtInWeapons": {},
+    "center": [
+        220,
+        600
+    ],
+    "collisionRadius": 630,
+    "coversColor": "",
+    "engineSlots": [
+        {
+            "angle": 180,
+            "contrailSize": 144,
+            "length": 160,
+            "location": [
+                -600,
+                -115
+            ],
+            "style": "LOW_TECH",
+            "width": 48
+        },
+        {
+            "angle": 180,
+            "contrailSize": 144,
+            "length": 160,
+            "location": [
+                -600,
+                -40
+            ],
+            "style": "LOW_TECH",
+            "width": 48
+        },
+        {
+            "angle": 180,
+            "contrailSize": 144,
+            "length": 160,
+            "location": [
+                -600,
+                40
+            ],
+            "style": "LOW_TECH",
+            "width": 48
+        },
+        {
+            "angle": 180,
+            "contrailSize": 144,
+            "length": 160,
+            "location": [
+                -600,
+                115
+            ],
+            "style": "LOW_TECH",
+            "width": 48
+        }
+    ],
+    "height": 1200,
+    "hullId": "tdso_citadel_monolith",
+    "hullName": "Citadel",
+    "hullSize": "CAPITAL_SHIP",
+    "shieldCenter": [
+        0,
+        0
+    ],
+    "shieldRadius": 619,
+    "spriteName": "graphics/ships/tdso_citadel_monolith/tdso_citadel_monolith.png",
+    "style": "LOW_TECH",
+    "viewOffset": 0,
+    "weaponSlots": [
+        {
+            "angle": 0,
+            "arc": 10,
+            "id": "NK 00",
+            "locations": [
+                570,
+                95
+            ],
+            "mount": "HARDPOINT",
+            "size": "LARGE",
+            "type": "MISSILE"
+        },
+        {
+            "angle": 0,
+            "arc": 10,
+            "id": "NK 01",
+            "locations": [
+                570,
+                -95
+            ],
+            "mount": "HARDPOINT",
+            "size": "LARGE",
+            "type": "MISSILE"
+        },
+        {
+            "angle": 0,
+            "arc": 270,
+            "id": "LG 00",
+            "locations": [
+                440,
+                110
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 0,
+            "arc": 270,
+            "id": "LG 01",
+            "locations": [
+                440,
+                -110
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 90,
+            "arc": 300,
+            "id": "LG 02",
+            "locations": [
+                -60,
+                115
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -90,
+            "arc": 300,
+            "id": "LG 03",
+            "locations": [
+                -60,
+                -115
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 150,
+            "arc": 220,
+            "id": "LG 04",
+            "locations": [
+                -460,
+                110
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -150,
+            "arc": 220,
+            "id": "LG 05",
+            "locations": [
+                -460,
+                -110
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 60,
+            "arc": 180,
+            "id": "FK 00",
+            "locations": [
+                500,
+                180
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -60,
+            "arc": 180,
+            "id": "FK 01",
+            "locations": [
+                500,
+                -180
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 75,
+            "arc": 180,
+            "id": "FK 02",
+            "locations": [
+                380,
+                182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -75,
+            "arc": 180,
+            "id": "FK 03",
+            "locations": [
+                380,
+                -182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 90,
+            "arc": 180,
+            "id": "FK 04",
+            "locations": [
+                260,
+                182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -90,
+            "arc": 180,
+            "id": "FK 05",
+            "locations": [
+                260,
+                -182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 90,
+            "arc": 180,
+            "id": "FK 06",
+            "locations": [
+                140,
+                182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -90,
+            "arc": 180,
+            "id": "FK 07",
+            "locations": [
+                140,
+                -182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 90,
+            "arc": 180,
+            "id": "FK 08",
+            "locations": [
+                20,
+                182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -90,
+            "arc": 180,
+            "id": "FK 09",
+            "locations": [
+                20,
+                -182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 90,
+            "arc": 180,
+            "id": "FK 10",
+            "locations": [
+                -100,
+                182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -90,
+            "arc": 180,
+            "id": "FK 11",
+            "locations": [
+                -100,
+                -182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 95,
+            "arc": 180,
+            "id": "FK 12",
+            "locations": [
+                -220,
+                182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -95,
+            "arc": 180,
+            "id": "FK 13",
+            "locations": [
+                -220,
+                -182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 105,
+            "arc": 180,
+            "id": "FK 14",
+            "locations": [
+                -340,
+                182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -105,
+            "arc": 180,
+            "id": "FK 15",
+            "locations": [
+                -340,
+                -182
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 120,
+            "arc": 180,
+            "id": "FK 16",
+            "locations": [
+                -500,
+                180
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -120,
+            "arc": 180,
+            "id": "FK 17",
+            "locations": [
+                -500,
+                -180
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 150,
+            "arc": 180,
+            "id": "FK 18",
+            "locations": [
+                -570,
+                150
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -150,
+            "arc": 180,
+            "id": "FK 19",
+            "locations": [
+                -570,
+                -150
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 40,
+            "arc": 180,
+            "id": "PD 00",
+            "locations": [
+                565,
+                160
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -40,
+            "arc": 180,
+            "id": "PD 01",
+            "locations": [
+                565,
+                -160
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 90,
+            "arc": 180,
+            "id": "PD 02",
+            "locations": [
+                -20,
+                150
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -90,
+            "arc": 180,
+            "id": "PD 03",
+            "locations": [
+                -20,
+                -150
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 180,
+            "arc": 180,
+            "id": "PD 04",
+            "locations": [
+                -590,
+                78
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": -180,
+            "arc": 180,
+            "id": "PD 05",
+            "locations": [
+                -590,
+                -78
+            ],
+            "mount": "TURRET",
+            "size": "SMALL",
+            "type": "BALLISTIC"
+        },
+        {
+            "angle": 90,
+            "arc": 270,
+            "id": "LM 00",
+            "locations": [
+                250,
+                110
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "MISSILE"
+        },
+        {
+            "angle": -90,
+            "arc": 270,
+            "id": "LM 01",
+            "locations": [
+                250,
+                -110
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "MISSILE"
+        },
+        {
+            "angle": 90,
+            "arc": 270,
+            "id": "LM 02",
+            "locations": [
+                -260,
+                110
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "MISSILE"
+        },
+        {
+            "angle": -90,
+            "arc": 270,
+            "id": "LM 03",
+            "locations": [
+                -260,
+                -110
+            ],
+            "mount": "TURRET",
+            "size": "LARGE",
+            "type": "MISSILE"
+        },
+        {
+            "angle": 90,
+            "arc": 180,
+            "id": "MM 00",
+            "locations": [
+                340,
+                70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": -90,
+            "arc": 180,
+            "id": "MM 01",
+            "locations": [
+                340,
+                -70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": 90,
+            "arc": 180,
+            "id": "MM 02",
+            "locations": [
+                140,
+                70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": -90,
+            "arc": 180,
+            "id": "MM 03",
+            "locations": [
+                140,
+                -70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": 90,
+            "arc": 180,
+            "id": "MM 04",
+            "locations": [
+                -160,
+                70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": -90,
+            "arc": 180,
+            "id": "MM 05",
+            "locations": [
+                -160,
+                -70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": 100,
+            "arc": 180,
+            "id": "MM 06",
+            "locations": [
+                -360,
+                70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": -100,
+            "arc": 180,
+            "id": "MM 07",
+            "locations": [
+                -360,
+                -70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": 130,
+            "arc": 180,
+            "id": "MM 08",
+            "locations": [
+                -510,
+                70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": -130,
+            "arc": 180,
+            "id": "MM 09",
+            "locations": [
+                -510,
+                -70
+            ],
+            "mount": "TURRET",
+            "size": "MEDIUM",
+            "type": "MISSILE"
+        },
+        {
+            "angle": 0,
+            "arc": 5,
+            "id": "BAY 00",
+            "locations": [
+                400,
+                20,
+                240,
+                20,
+                80,
+                20,
+                -80,
+                20,
+                -240,
+                20,
+                -400,
+                20
+            ],
+            "mount": "HIDDEN",
+            "size": "LARGE",
+            "type": "LAUNCH_BAY"
+        },
+        {
+            "angle": 0,
+            "arc": 5,
+            "id": "BAY 01",
+            "locations": [
+                400,
+                -20,
+                240,
+                -20,
+                80,
+                -20,
+                -80,
+                -20,
+                -240,
+                -20,
+                -400,
+                -20
+            ],
+            "mount": "HIDDEN",
+            "size": "LARGE",
+            "type": "LAUNCH_BAY"
+        }
+    ],
+    "width": 440
+}
