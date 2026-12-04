@@ -169,12 +169,9 @@ New-game option "A stranded commander. A wounded battle carrier..." (`data/campa
 | Cargo | 200 supplies, 40 heavy machinery, 20,000 credits |
 | Location | random uninhabited, unflagged system 4-10 LY from the nearest market (fallback: Corvus) |
 
-The hidden permanent hullmod `tdso_wormhole_damage` reads the saved `Restoration` state
-(persistent data key `tdso_restoration`) and switches off whatever is unrepaired:
-offline bays (fewer fighter bays), Damage Control, Magazine Resupply, missile racks (-100% ammo),
-nukes (disabled weapons), Siege Drive (held on cooldown).
-
-Repair queue, worked one job a day by `RestorationScript`, shown on Intel > Fleet log > Citadel Restoration:
+The start knocks every Wormhole Tech system offline (see "Wormhole Tech damage (v0.16)" for the hullmod
+and the repair records). Repair queue, worked one job a day by `RestorationScript`, shown on Intel > Fleet
+log > Citadel Restoration:
 
 | Job | Where | Work days |
 |---|---|---|
@@ -189,8 +186,47 @@ Repair queue, worked one job a day by `RestorationScript`, shown on Intel > Flee
 - Docked (within radius+400 of a non-hostile market with a spaceport): 3x speed, 9 supplies/day,
   no machinery; dock jobs go first.
 - Hull, armor and crew recover the normal way (supplies, hiring).
-- All jobs done: the hullmod is removed and the intel ends.
+- All jobs done: the systems are online; the hullmod and the intel stay (v0.16; before, both were removed).
 - Field total is about 119 days (~600 supplies); dock total 75 work days = 25 days docked.
+
+## Wormhole Tech damage (v0.16)
+
+Every Citadel's special systems can be knocked offline, not just the wormhole start's.
+
+- **Hullmod:** Wormhole Tech (`tdso_wormhole_damage`, the id kept for saves; it was "Wormhole Damage") is
+  built into all four hulls. It reads the ship's repair record and switches off whatever is offline: bays
+  (fewer fighter bays), Damage Control, Magazine Resupply, missile racks (-100% ammo), nukes (disabled
+  weapons), Siege Drive (held on cooldown). Its tooltip lists what is offline, or "all systems online".
+- **Records:** one `Restoration` per Citadel, in a map under persistent data key `tdso_restorations`, keyed
+  by fleet member id. No record, or no unfinished job, means fully online. Older saves: the single record
+  under `tdso_restoration` moves into the map on load, and the old perma-mod copy of the hullmod is removed.
+- **Combat tracking** (`SystemDamage.track`, from the hullmod, campaign battles only): for each engagement,
+  the worst hull loss and worst armor loss from the start of it, and the CR she deployed at.
+- **After each battle** (`CitadelLossListener` -> `SystemDamage.afterBattle`):
+  severity = 0.6 x hull lost + 0.4 x armor lost (fractions of max; engagements in one battle add up, capped
+  at 1). Below 40% CR at deployment it is multiplied by up to 2 (at 0 CR). Below 0.10 nothing breaks.
+  Each online system then breaks with chance (severity - 0.10) x exposure (max 95%):
+
+| System | Exposure | Where repaired | Work days |
+|---|---|---|---|
+| Fighter bay (each) | 0.30 | field | 6 |
+| Magazine Resupply | 0.25 | field | 15 |
+| Expanded missile racks | 0.20 | dock | 20 |
+| Damage Control Parties | 0.12 | field | 20 |
+| Nuclear torpedo tubes | 0.10 | dock | 25 |
+| Siege Drive | 0.06 | dock | 30 |
+
+- A hit adds 25% to 100% of a full repair (more for worse fights); hitting a system that is already offline
+  sets its repair back.
+- Rough results with 16 bays online: a hard fight (30% hull, 60% armor lost) costs about 1.5 bays, with an
+  8% chance for Magazine Resupply and 2% for the Siege Drive. A brutal one (50% / 90%) about 2.7 bays.
+- **Losing her** (`CitadelWreck.create` -> `SystemDamage.applyLoss`): each bay 50%, each other system
+  exposure x 2.5 (max 85%: Magazine 62%, racks 50%, Damage Control 30%, nukes 25%, Siege Drive 15%), and
+  always at least one system besides the bays. Each hit adds 60-100% of a full repair.
+- Rolls are seeded from the member id and the player battle seed, like vanilla d-mods, so reloading does
+  not reroll them.
+- Autoresolved battles (no combat) can't be measured, so only losing the ship damages systems there.
+- Each Citadel's own crews work her queue each day, with the same field/dock rules and costs as above.
 
 ## Citadel campaign systems (v0.8)
 

@@ -39,7 +39,7 @@ public class CrewDutyAbility extends InstantAbility {
         if (ops == null) return;
         tooltip.addPara("Current duty: %s", 10f, Misc.getHighlightColor(), CitadelOps.dutyName(ops.duty()));
         if (ops.dutyStatus != null && !ops.dutyStatus.isEmpty()) {
-            tooltip.addPara(ops.dutyStatus, Misc.getGrayColor(), 3f);
+            tooltip.addPara("%s", 3f, Misc.getGrayColor(), ops.dutyStatus);
         }
         if (getFleet() != null && (CitadelOps.DUTY_MINING.equals(ops.duty()) || (CitadelOps.DUTY_REPAIRS.equals(ops.duty())
                 && com.tdso.supercapitals.campaign.PlanetMining.planetHere(getFleet()) != null))) {

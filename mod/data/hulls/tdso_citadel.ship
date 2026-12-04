@@ -82,6 +82,7 @@
         "missleracks",
         "tdso_damage_control",
         "tdso_magazine_resupply",
+        "tdso_wormhole_damage",
         "tdso_citadel_command"
     ],
     "builtInWeapons": {},

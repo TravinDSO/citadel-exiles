@@ -38,7 +38,7 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
         text.addPara("Crew output: %s. Every duty works at this rate: 100%% at the fleet's minimum crew, down to %s "
                         + "short-handed, up to %s with every berth filled.", h, CitadelOps.crewFactorLabel(fleet),
                 Math.round(CitadelOps.CREW_FACTOR_FLOOR * 100f) + "%", Math.round(CitadelOps.CREW_FACTOR_MAX * 100f) + "%");
-        if (ops.dutyStatus != null && !ops.dutyStatus.isEmpty()) text.addPara(ops.dutyStatus, Misc.getGrayColor());
+        if (ops.dutyStatus != null && !ops.dutyStatus.isEmpty()) text.addPara("%s", Misc.getGrayColor(), Misc.getGrayColor(), ops.dutyStatus);
 
         for (String d : CitadelOps.DUTIES) {
             String label = CitadelOps.dutyName(d) + " - " + summary(d, fleet);
@@ -59,8 +59,7 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
     /** One line on whether the duty can be worked here. */
     private static String summary(String d, CampaignFleetAPI fleet) {
         if (CitadelOps.DUTY_REPAIRS.equals(d)) {
-            Restoration r = Restoration.get();
-            String base = r == null || r.complete ? "nothing left to restore" : "the wormhole damage, anywhere";
+            String base = Restoration.anyOfflineInFleet(fleet) ? "damaged Wormhole Tech, anywhere" : "nothing to repair";
             PlanetAPI planet = PlanetMining.planetHere(fleet);
             if (planet != null) {
                 base += String.format("; also works %s here (%.1f supplies a day, %s; accident risk %d%% a day)",
@@ -109,7 +108,7 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
 
     private static String details(String d) {
         if (CitadelOps.DUTY_REPAIRS.equals(d)) {
-            return "Restoration of the wormhole damage, using supplies and heavy machinery. Restoration at a dock "
+            return "Repairs to damaged Wormhole Tech systems, using supplies and heavy machinery. Restoration at a dock "
                     + "continues whatever the duty. Holding position beside a planet nobody has settled or claimed, "
                     + "the crews also work the planet: enough supplies to cover the fleet's upkeep (not repairs, "
                     + "nothing extra; it needs the same " + (int) CitadelOps.MINING_MACHINERY_REQUIRED + " heavy "
@@ -176,7 +175,7 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
         ops.dutyStatus = "";
         Global.getLogger(CrewDutyDialog.class).info("tdso: crew duty set to " + d);
         dialog.getTextPanel().addPara("Crew duty set to %s.", Misc.getHighlightColor(), CitadelOps.dutyName(d));
-        if (!CitadelOps.DUTY_REPAIRS.equals(d) && Restoration.get() != null && !Restoration.get().complete) {
+        if (!CitadelOps.DUTY_REPAIRS.equals(d) && Restoration.anyOfflineInFleet(Global.getSector().getPlayerFleet())) {
             dialog.getTextPanel().addPara("Restoration pauses while the crews are on this duty (except at a dock).",
                     Misc.getNegativeHighlightColor());
         }

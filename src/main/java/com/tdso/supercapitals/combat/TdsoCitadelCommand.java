@@ -117,7 +117,7 @@ public class TdsoCitadelCommand extends BaseHullMod {
                 "" + Math.round(5 * CitadelOps.HYPER_BURN_MULT));
         t.addPara("- Launch Scout: a scout wing surveys a system up to %s away and files a report.", sm, h,
                 (int) CitadelOps.SCOUT_RANGE_LY + " light-years");
-        t.addPara("- Crew Duty: the crews work one job a day. Restoration (of the wormhole damage; away from a dock only on this "
+        t.addPara("- Crew Duty: the crews work one job a day. Restoration (repairs damaged Wormhole Tech; away from a dock only on this "
                 + "duty; beside an unclaimed planet the crews also work it for upkeep and raw materials, at a risk of fatal accidents), Mining (in asteroids or beside an unclaimed terran or rocky planet: covers upkeep plus %s, not repairs, and cuts ore; a planet also yields its other resources), Fuel skimming, Readiness drills, Fabrication of spare "
                 + "airframes, Refining (ore and metals into supplies or heavy machinery), or Survey prep (heavy machinery, then supplies, then crew are cut by half: "
                 + "%s at full fleet readiness, longer below it).", sm, h,
@@ -164,7 +164,7 @@ public class TdsoCitadelCommand extends BaseHullMod {
         }
         Restoration r = ship == null ? null : Restoration.forMember(ship.getFleetMemberId());
         if (r != null) {
-            t.addPara("Wormhole damage: %s subsystems still offline. See Citadel Restoration on the Intel screen.",
+            t.addPara("Wormhole Tech: %s subsystems still offline. See Citadel Restoration on the Intel screen.",
                     pad, Misc.getNegativeHighlightColor(), "" + r.offlineCount());
         }
     }

@@ -35,10 +35,8 @@ public final class CrewDuties {
         }
 
         if (CitadelOps.DUTY_REPAIRS.equals(duty)) {
-            Restoration r = Restoration.get();
-            ops.dutyStatus = r == null || r.complete
-                    ? "No wormhole damage left to repair. The crews stand by."
-                    : (r.status == null || r.status.isEmpty() ? "Working the Restoration queue." : r.status);
+            String st = Restoration.fleetStatus(fleet);
+            ops.dutyStatus = st.isEmpty() ? "All Wormhole Tech systems are online. The crews stand by." : st;
             ops.dutyStatus += PlanetMining.daily(fleet, ops);
         } else {
             ops.planetMiningActive = false;

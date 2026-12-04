@@ -15,7 +15,7 @@ import com.fs.starfarer.api.util.Misc;
 import java.awt.Color;
 
 /**
- * Works the Citadel's repair queue once per in-game day.
+ * Works every Citadel's Wormhole Tech repair queue once per in-game day.
  *
  * Field (anywhere): needs HEAVY_MACHINERY_REQUIRED heavy machinery in cargo as tools,
  * spends SUPPLIES_PER_WORK_DAY supplies per day and wears out a little machinery.
@@ -36,10 +36,11 @@ public class RestorationScript implements EveryFrameScript {
     public static final float DOCK_RANGE = 400f; // beyond the entity's radius
 
     private float dayAccumulator = 0f;
+    /** Pre-v0.16 the script ended when the wormhole damage was repaired. Now it runs for good. */
     private boolean done = false;
 
     public boolean isDone() {
-        return done;
+        return false;
     }
 
     public boolean runWhilePaused() {
@@ -47,43 +48,45 @@ public class RestorationScript implements EveryFrameScript {
     }
 
     public void advance(float amount) {
-        if (done) return;
         dayAccumulator += Global.getSector().getClock().convertToDays(amount);
         if (dayAccumulator < 1f) return;
         dayAccumulator -= 1f;
-        tick();
+        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        for (Restoration r : Restoration.registry().values()) {
+            if (r.offlineCount() == 0) continue;
+            FleetMemberAPI member = findMember(fleet, r.memberId);
+            if (member == null) {
+                com.tdso.supercapitals.campaign.wreck.CitadelWreck w = com.tdso.supercapitals.campaign.wreck.CitadelWreck.get();
+                boolean wrecked = w != null && w.member != null && r.memberId.equals(w.member.getId());
+                if (!wrecked) r.status = "Not in your fleet. Repairs are paused.";
+                continue;
+            }
+            r.shipName = member.getShipName();
+            tick(fleet, r, member);
+        }
     }
 
-    private void tick() {
-        Restoration r = Restoration.get();
-        if (r == null || r.complete) {
-            done = true;
-            return;
-        }
-        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
-        FleetMemberAPI member = findMember(fleet, r.memberId);
-        if (member == null) {
-            r.status = "The Citadel is not in your fleet. Restoration is paused.";
-            return;
-        }
-
+    /** One day of work on one Citadel. Each Citadel's own crews work her queue. */
+    private void tick(CampaignFleetAPI fleet, Restoration r, FleetMemberAPI member) {
         MarketAPI dock = findDock(fleet);
         boolean docked = dock != null;
         Restoration.Job job = r.pickJob(docked);
         if (job == null) {
-            r.status = r.hasDockOnlyLeft()
-                    ? "Restoration in the field is finished. The remaining systems need a dock with a spaceport."
-                    : "All repairs are finished.";
+            r.status = "Field repairs are finished. The remaining systems need a dock with a spaceport.";
             return;
         }
 
         CitadelOps ops = CitadelOps.peek();
         if (ops != null && ops.terminal) {
-            r.status = "Restoration paused: her systems are offline after the reboot.";
+            r.status = "Repairs paused: her systems are offline after the reboot.";
+            return;
+        }
+        if (!docked && member.isMothballed()) {
+            r.status = "Mothballed: repairs only continue at a dock.";
             return;
         }
         if (!docked && ops != null && !CitadelOps.DUTY_REPAIRS.equals(ops.duty())) {
-            r.status = "Restoration paused: the crews are on " + CitadelOps.dutyName(ops.duty()).toLowerCase()
+            r.status = "Repairs paused: the crews are on " + CitadelOps.dutyName(ops.duty()).toLowerCase()
                     + " duty. Set Crew Duty to Restoration to resume, or dock.";
             return;
         }
@@ -92,39 +95,34 @@ public class RestorationScript implements EveryFrameScript {
         float crew = CitadelOps.crewFactor(fleet);
         float rate = (docked ? DOCK_RATE : 1f) * crew;
         if (!docked && cargo.getCommodityQuantity(Commodities.HEAVY_MACHINERY) < HEAVY_MACHINERY_REQUIRED) {
-            r.status = "Restoration halted: crews need at least " + (int) HEAVY_MACHINERY_REQUIRED
+            r.status = "Repairs halted: crews need at least " + (int) HEAVY_MACHINERY_REQUIRED
                     + " heavy machinery as tools.";
             return;
         }
         float supplies = docked ? DOCK_SUPPLIES_PER_WORK_DAY * rate : SUPPLIES_PER_WORK_DAY * crew;
         if (cargo.getSupplies() < supplies) {
-            r.status = "Restoration halted: out of supplies.";
+            r.status = "Repairs halted: out of supplies.";
             return;
         }
         cargo.removeSupplies(supplies);
         if (!docked) cargo.removeCommodity(Commodities.HEAVY_MACHINERY, HEAVY_MACHINERY_WEAR_PER_DAY);
 
         job.progress += rate;
-        r.status = (docked ? "Restoration at " + dock.getName() + ": " : "Restoration in the field: ")
+        r.status = (docked ? "Repairs at " + dock.getName() + ": " : "Repairs in the field: ")
                 + job.name + ", " + Math.round(job.fraction() * 100f) + "% (crew output " + Math.round(crew * 100f) + "%)";
 
         if (job.progress >= job.workDays) {
             job.done = true;
-            message(job.name + " restored on the Citadel.", Misc.getPositiveHighlightColor());
-            if (r.allDone()) finish(r, member);
+            r.prune();
+            message(job.name + " back online on the " + member.getShipName() + ".", Misc.getPositiveHighlightColor());
+            if (r.allDone()) {
+                r.status = "All Wormhole Tech systems are online.";
+                message("Every Wormhole Tech system on the " + member.getShipName() + " is back online.",
+                        Misc.getPositiveHighlightColor());
+            }
             member.updateStats();
             fleet.getFleetData().setSyncNeeded();
         }
-    }
-
-    private void finish(Restoration r, FleetMemberAPI member) {
-        r.complete = true;
-        r.status = "All repairs are finished. The Citadel is whole again.";
-        member.getVariant().removePermaMod(Restoration.HULLMOD);
-        message("The Citadel is fully restored. Wormhole damage repaired.", Misc.getPositiveHighlightColor());
-        RestorationIntel intel = RestorationIntel.get();
-        if (intel != null) intel.endAfterDelay(7f);
-        done = true;
     }
 
     private static FleetMemberAPI findMember(CampaignFleetAPI fleet, String id) {

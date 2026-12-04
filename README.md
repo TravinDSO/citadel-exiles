@@ -45,6 +45,9 @@ progress breaks that save.
 - **Siege Drive** ship system: a one-way burn.
 - **Damage control and magazine resupply:** armor and hull patch themselves up to a cap during the fight,
   and the missile launchers slowly rearm.
+- **Wormhole Tech:** heavy battle damage can knock her special systems offline (fighter bays first, the
+  armored Siege Drive rarely), and losing her wrecks many at once. Her crews repair them; complex systems
+  need a dock. Progress: Intel > Fleet log > Citadel Restoration.
 - **Scuttle:** press **K** twice within two seconds to arm a 60-second countdown, and once more to stand
   down. The blast covers about a quarter of the battlefield and spares no one, her included. To change the
   key, set `tdso_scuttleKey` (an LWJGL key code) in `data/config/settings.json`.
@@ -55,7 +58,7 @@ progress breaks that save.
 - **Launch Scout:** send her scout wing to survey a nearby system and file a report.
 - **Crew Duty:** her crews work one job a day. Every duty goes faster with more crew, up to double at full
   berths:
-  - **Restoration** of the wormhole damage. Beside an unclaimed planet, they also work it for upkeep and raw
+  - **Restoration** of damaged Wormhole Tech. Beside an unclaimed planet, they also work it for upkeep and raw
     materials, at a risk of fatal accidents that rises with the planet's hazard.
   - **Mining** for supplies and ore in an asteroid belt, or beside an unclaimed terran or rocky planet,
     which also gives up its other resources.

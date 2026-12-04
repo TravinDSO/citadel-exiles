@@ -75,8 +75,8 @@ public class RedLineJumpAbility extends InstantAbility {
                 Math.round(CitadelOps.EMERGENCY_CR_COST * 100f) + "%");
         if (ops == null || fleet == null) return;
         if (ops.terminal) {
-            tooltip.addPara(com.tdso.supercapitals.campaign.wreck.Terminal.status(fleet, ops) + " The jump drive is offline until then.",
-                    Misc.getNegativeHighlightColor(), 10f);
+            tooltip.addPara("%s", 10f, Misc.getNegativeHighlightColor(),
+                    com.tdso.supercapitals.campaign.wreck.Terminal.status(fleet, ops) + " The jump drive is offline until then.");
             return;
         }
         tooltip.addPara("Range at current readiness: %s", 10f, h,

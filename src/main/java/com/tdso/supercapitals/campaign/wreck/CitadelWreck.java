@@ -122,6 +122,11 @@ public class CitadelWreck {
         w.wreck = e;
         Global.getSector().getPersistentData().put(PERSIST_KEY, w);
         WreckIntel.add(w);
+        try {
+            com.tdso.supercapitals.campaign.SystemDamage.applyLoss(lost);
+        } catch (Throwable t) {
+            Global.getLogger(CitadelWreck.class).error("tdso: Wormhole Tech loss damage failed", t);
+        }
 
         Global.getLogger(CitadelWreck.class).info("tdso: Citadel lost in " + loc.getName() + "; wreck placed, "
                 + w.survivors + " survivors, whole fleet lost: " + w.respawnPending);
