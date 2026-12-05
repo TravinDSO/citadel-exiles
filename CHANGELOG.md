@@ -3,6 +3,9 @@
 [DESIGN.md](DESIGN.md) has the details and numbers for every version.
 
 ## Unreleased
+- **Fix: refit crash.** Opening the Citadel's weapon groups in the refit screen crashed the game: her
+  loadout had 8 weapon groups and the game allows 7. Flak batteries and PD Vulcans now share one point-defense
+  group, and Citadels in existing saves are fixed on load.
 - **Fuel skimming doubled.** Gas giants now give 30 fuel a day, ice giants 20, and stars 8-32 by type
   (yellow 16, neutron 32, nebula 6; still none from a black hole).
 - **Asteroid ore halved.** A rock now yields 1.5 times the belt's ore and rare ore (was 3), still scaled by its

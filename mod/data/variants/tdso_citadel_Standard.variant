@@ -110,13 +110,7 @@
                 "FK 16": "tdso_flak_battery",
                 "FK 17": "tdso_flak_battery",
                 "FK 18": "tdso_flak_battery",
-                "FK 19": "tdso_flak_battery"
-            }
-        },
-        {
-            "autofire": true,
-            "mode": "LINKED",
-            "weapons": {
+                "FK 19": "tdso_flak_battery",
                 "PD 00": "vulcan",
                 "PD 01": "vulcan",
                 "PD 02": "vulcan",

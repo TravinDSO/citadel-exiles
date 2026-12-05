@@ -39,6 +39,7 @@ public class TdsoSuperCapitalsModPlugin extends BaseModPlugin {
         Global.getSector().registerPlugin(new com.tdso.supercapitals.campaign.wreck.TdsoCampaignPlugin());
         tagCitadels();
         stripOldPermaMod();
+        fixWeaponGroups();
         refreshRepairRecords();
 
         if (CitadelOps.playerHasCitadel()) {
@@ -69,6 +70,47 @@ public class TdsoSuperCapitalsModPlugin extends BaseModPlugin {
             }
         } catch (Throwable t) {
             LOG.warn("tdso_supercapitals: could not update the Wormhole Tech mod on older saves", t);
+        }
+    }
+
+    /** The game's weapon group screen only handles this many groups; more crashes the refit screen. */
+    static final int MAX_WEAPON_GROUPS = 7;
+
+    /**
+     * Older Citadel variants had 8 weapon groups (flak and PD Vulcans apart). Saves keep their own copy of
+     * each ship's loadout, so fixing the variant files isn't enough: fold any group past the 7th into the 7th,
+     * for Citadels in the fleet, her wreck, and storage.
+     */
+    private static void fixWeaponGroups() {
+        try {
+            java.util.List<com.fs.starfarer.api.fleet.FleetMemberAPI> members =
+                    new java.util.ArrayList<>(Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy());
+            com.tdso.supercapitals.campaign.wreck.CitadelWreck w = com.tdso.supercapitals.campaign.wreck.CitadelWreck.get();
+            if (w != null && w.member != null) members.add(w.member);
+            for (com.fs.starfarer.api.campaign.econ.MarketAPI market : Global.getSector().getEconomy().getMarketsCopy()) {
+                com.fs.starfarer.api.campaign.econ.SubmarketAPI storage = market.getSubmarket(
+                        com.fs.starfarer.api.impl.campaign.ids.Submarkets.SUBMARKET_STORAGE);
+                if (storage != null && storage.getCargo() != null && storage.getCargo().getMothballedShips() != null) {
+                    members.addAll(storage.getCargo().getMothballedShips().getMembersListCopy());
+                }
+            }
+            for (com.fs.starfarer.api.fleet.FleetMemberAPI m : members) {
+                if (!CitadelOps.isCitadel(m)) continue;
+                java.util.List<com.fs.starfarer.api.loading.WeaponGroupSpec> groups = m.getVariant().getWeaponGroups();
+                if (groups.size() <= MAX_WEAPON_GROUPS) continue;
+                int before = groups.size();
+                com.fs.starfarer.api.loading.WeaponGroupSpec keep = groups.get(MAX_WEAPON_GROUPS - 1);
+                while (groups.size() > MAX_WEAPON_GROUPS) {
+                    com.fs.starfarer.api.loading.WeaponGroupSpec extra = groups.remove(groups.size() - 1);
+                    for (String slot : extra.getSlots()) {
+                        if (!keep.getSlots().contains(slot)) keep.addSlot(slot);
+                    }
+                }
+                LOG.info("tdso_supercapitals: " + m.getShipName() + " had " + before + " weapon groups; folded into "
+                        + MAX_WEAPON_GROUPS);
+            }
+        } catch (Throwable t) {
+            LOG.warn("tdso_supercapitals: could not fix the Citadel's weapon groups", t);
         }
     }
 
