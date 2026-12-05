@@ -72,6 +72,11 @@ public class BriefingIntel extends BaseIntelPlugin {
                 + "the more likely you drop short into hyperspace, where the Citadel only makes burn %s.", sm, h,
                 (int) CitadelOps.CHARGE_DAYS + " days", (int) CitadelOps.RANGE_MAX_LY + " light-years",
                 "" + Math.round(5 * CitadelOps.HYPER_BURN_MULT));
+        info.addPara("Stranded in hyperspace? The drive also charges inside hyperspace storms, and either jump "
+                + "can be made from there. Storms can't push her off course.", sm);
+        info.addPara("Hyperspace Jump: set a course on the map, then jump the charged drive into hyperspace at that "
+                + "destination. Safe within range; beyond it the odds are range / distance, and a failure falls "
+                + "short and damages her systems and the drive itself.", sm);
         info.addPara("Red Line: jump range (Intel, Fleet log) draws the reachable systems on the map.", sm,
                 Misc.getGrayColor());
 

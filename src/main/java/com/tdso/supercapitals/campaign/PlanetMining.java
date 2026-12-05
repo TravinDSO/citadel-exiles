@@ -190,7 +190,7 @@ public final class PlanetMining {
         boolean full = deliver(cargo, mats, ops.planetExtractedThisWeek);
         if (++ops.planetDaysThisWeek >= 7) {
             String got = describe(ops.planetExtractedThisWeek);
-            Global.getSector().getCampaignUI().addMessage("Working " + p.getName() + " this week: "
+            com.tdso.supercapitals.campaign.ui.CitadelLog.post("Working " + p.getName() + " this week: "
                     + (ops.planetExtractedThisWeek.isEmpty() ? "supplies only" : got + ", plus supplies") + ".",
                     Misc.getHighlightColor());
             ops.planetDaysThisWeek = 0;
@@ -236,7 +236,7 @@ public final class PlanetMining {
         cargo.removeCrew(deaths);
         ops.planetCrewLost += deaths;
         String text = cause(p) + " on " + p.getName() + ": " + deaths + " crew dead.";
-        Global.getSector().getCampaignUI().addMessage(text, Misc.getNegativeHighlightColor());
+        com.tdso.supercapitals.campaign.ui.CitadelLog.post(text, Misc.getNegativeHighlightColor());
         Global.getLogger(PlanetMining.class).info(String.format("tdso: planetside accident on %s, hazard %.2f, "
                 + "%d dead", p.getName(), hazard, deaths));
     }

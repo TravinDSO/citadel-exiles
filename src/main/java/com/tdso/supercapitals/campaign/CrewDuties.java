@@ -26,6 +26,7 @@ public final class CrewDuties {
         CargoAPI cargo = fleet.getCargo();
         String duty = ops.duty();
         ops.surveyMiningActive = false;
+        ops.refineDigging = false;
         if (ops.terminal) {
             ops.miningActive = false;
             ops.planetMiningActive = false;
@@ -54,11 +55,71 @@ public final class CrewDuties {
         } else if (CitadelOps.DUTY_SURVEY.equals(duty)) {
             surveyPrep(fleet, ops);
         } else if (CitadelOps.DUTY_REFINE_SUPPLIES.equals(duty)) {
-            Refinery.daily(ops, cargo, false);
+            Refinery.daily(fleet, ops, cargo, false);
         } else if (CitadelOps.DUTY_REFINE_MACHINERY.equals(duty)) {
-            Refinery.daily(ops, cargo, true);
+            Refinery.daily(fleet, ops, cargo, true);
         }
         updateSurveyReduction(fleet, ops, citadel);
+    }
+
+    /** What a survey of the planet would cost right now: supplies, heavy machinery, crew. */
+    public static int[] surveyCostNow(CampaignFleetAPI fleet, PlanetAPI p) {
+        try {
+            SurveyPluginImpl s = new SurveyPluginImpl();
+            s.init(fleet, p);
+            // Crew and machinery are "required"; supplies are "consumed", a separate list.
+            Map<String, Integer> r = s.getRequired();
+            Map<String, Integer> c = s.getConsumed();
+            return new int[]{c.getOrDefault(Commodities.SUPPLIES, 0), r.getOrDefault(Commodities.HEAVY_MACHINERY, 0),
+                    r.getOrDefault(Commodities.CREW, 0)};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * What the survey would cost with none of the Citadel's prep: the game's own formulas, with our machinery
+     * and supplies reductions and our crew multiplier taken back out. Same order as surveyCostNow.
+     */
+    public static int[] surveyCostBase(CampaignFleetAPI fleet, CitadelOps ops, PlanetAPI p) {
+        try {
+            SurveyPluginImpl s = new SurveyPluginImpl();
+            s.init(fleet, p);
+            s.getCostMult().unmodify(CREW_MULT_ID);
+            float mult = s.getCostMult().getModifiedValue();
+            boolean ext = Misc.isExtended();
+            float hmExt = ext ? Global.getSettings().getFloat("ext_surveyMachineryMult") : 1f;
+            float supExt = ext ? Global.getSettings().getFloat("ext_surveySuppliesMult") : 1f;
+            float crewExt = ext ? Global.getSettings().getFloat("ext_surveyCrewMult") : 1f;
+            int min = (int) SurveyPluginImpl.MIN_SUPPLIES_OR_MACHINERY;
+            int otherHm = (int) (Misc.getFleetwideTotalMod(fleet, com.fs.starfarer.api.impl.campaign.ids.Stats
+                    .getSurveyCostReductionId(Commodities.HEAVY_MACHINERY), 0) - ops.surveyMachineryReduction);
+            int otherSup = (int) (Misc.getFleetwideTotalMod(fleet, com.fs.starfarer.api.impl.campaign.ids.Stats
+                    .getSurveyCostReductionId(Commodities.SUPPLIES), 0) - ops.surveySuppliesReduction);
+            int hm = Math.round(SurveyPluginImpl.BASE_MACHINERY * mult * hmExt) - otherHm;
+            hm = Math.max(min, Math.round(hm / 10f) * 10);
+            int sup = Math.round(SurveyPluginImpl.BASE_SUPPLIES * mult * supExt) + (int) SurveyPluginImpl.FLAT_SUPPLIES;
+            sup = Math.max(min, Math.round(sup / 10f) * 10 - otherSup);
+            int crew = Math.round((int) (SurveyPluginImpl.BASE_CREW * mult * crewExt) / 10f) * 10;
+            return new int[]{sup, hm, crew};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** "Survey cost now: 40 supplies (from 60), 30 heavy machinery (from 45), 120 crew (from 200)." */
+    public static String surveyCostText(CampaignFleetAPI fleet, CitadelOps ops, PlanetAPI p) {
+        int[] now = surveyCostNow(fleet, p);
+        if (now == null) return "";
+        int[] from = ops.surveyCostStart == null ? null : ops.surveyCostStart.get(p.getId());
+        String[] names = {"supplies", "heavy machinery", "crew"};
+        StringBuilder sb = new StringBuilder("Survey cost now: ");
+        for (int i = 0; i < 3; i++) {
+            if (i > 0) sb.append(", ");
+            sb.append(now[i]).append(' ').append(names[i]);
+            if (from != null && from[i] != now[i]) sb.append(" (from ").append(from[i]).append(')');
+        }
+        return sb.append('.').toString();
     }
 
     /**
@@ -92,10 +153,19 @@ public final class CrewDuties {
                     + "repairs %.2f not covered; game total %.2f/day)", plan.yield, plan.upkeep, plan.repairs,
                     fleet.getLogistics().getTotalSuppliesPerDay()));
         }
-        java.util.Map<String, Float> goods = PlanetMining.scaled(PlanetMining.miningYield(planet), plan.crew);
-        boolean full = PlanetMining.deliver(cargo, goods, ops.minedGoods());
         String repairNote = plan.repairsOn()
                 ? String.format(" Repairs are using %.1f supplies a day on top, from the hold.", plan.repairs) : "";
+        // In a belt or field, the crews go for the biggest rock in reach first.
+        String rockStatus = planet == null ? AsteroidMining.work(fleet, ops, cargo, plan.crew) : null;
+        if (rockStatus != null) {
+            ops.dutyStatus = String.format("%s Supplies: %.1f a day, enough for the fleet's upkeep with %d%% to spare. "
+                    + "%d supplies mined so far.%s", rockStatus, plan.yield, Math.round(CitadelOps.MINING_SURPLUS * 100f),
+                    (int) ops.minedTotal, repairNote);
+            weekly(ops);
+            return;
+        }
+        java.util.Map<String, Float> goods = PlanetMining.scaled(PlanetMining.miningYield(planet), plan.crew);
+        boolean full = PlanetMining.deliver(cargo, goods, ops.minedGoods());
         String planetNote = "";
         if (planet != null) {
             float hazard = PlanetMining.hazard(planet);
@@ -107,6 +177,10 @@ public final class CrewDuties {
                 + "spare, and %s a day (crew output %d%%).%s %d supplies mined so far.%s%s", rocks, plan.yield,
                 Math.round(CitadelOps.MINING_SURPLUS * 100f), PlanetMining.describe(goods), Math.round(plan.crew * 100f),
                 full ? " Cargo holds are full." : "", (int) ops.minedTotal, repairNote, planetNote);
+        weekly(ops);
+    }
+
+    private static void weekly(CitadelOps ops) {
         if (++ops.miningDaysThisWeek >= 7) {
             String got = ops.minedGoods().isEmpty() ? "" : ", plus " + PlanetMining.describe(ops.minedGoods());
             message("Mining: " + (int) ops.minedThisWeek + " supplies this week" + got + " (" + (int) ops.minedTotal
@@ -140,19 +214,14 @@ public final class CrewDuties {
     }
 
     private static void skim(CampaignFleetAPI fleet, CitadelOps ops, CargoAPI cargo) {
-        PlanetAPI giant = CitadelOps.gasGiantHere(fleet);
-        float rate;
-        String source;
-        if (giant != null) {
-            rate = CitadelOps.SKIM_GAS_GIANT_PER_DAY;
-            source = giant.getName();
-        } else if (CitadelOps.inStarBand(fleet)) {
-            rate = CitadelOps.SKIM_STAR_PER_DAY;
-            source = "the star";
-        } else {
-            ops.dutyStatus = "Nothing to skim. Hold position near a gas giant, or just outside a star's corona.";
+        CitadelOps.SkimSource src = CitadelOps.skimSourceHere(fleet);
+        if (src == null) {
+            ops.dutyStatus = "Nothing to skim. Hold position near a gas or ice giant, or just outside a star's corona"
+                    + (CitadelOps.inStarBand(fleet) ? " (a black hole has nothing to skim)." : ".");
             return;
         }
+        float rate = src.rate;
+        String source = src.name;
         if (!CitadelOps.holdingStill(fleet)) {
             ops.dutyStatus = "Hold position to skim fuel.";
             return;
@@ -240,6 +309,14 @@ public final class CrewDuties {
         if (days >= CitadelOps.SURVEY_DAYS_TO_MIN) {
             ops.dutyStatus = "Survey of " + p.getName() + " is fully prepared: every cost is cut by half.";
             return;
+        }
+        if (days <= 0f) {
+            // Remember the full cost, so the status can show it coming down.
+            int[] cost = surveyCostNow(fleet, p);
+            if (cost != null) {
+                if (ops.surveyCostStart == null) ops.surveyCostStart = new java.util.HashMap<>();
+                ops.surveyCostStart.put(p.getId(), cost);
+            }
         }
         float speed = CitadelOps.surveyPrepSpeed(fleet);
         String stageBefore = CitadelOps.surveyStage(days);
@@ -352,6 +429,6 @@ public final class CrewDuties {
     }
 
     private static void message(String text) {
-        Global.getSector().getCampaignUI().addMessage(text, Misc.getHighlightColor());
+        com.tdso.supercapitals.campaign.ui.CitadelLog.post(text, Misc.getHighlightColor());
     }
 }

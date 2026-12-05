@@ -66,7 +66,7 @@ public class RestorationIntel extends BaseIntelPlugin {
         if (n == 0) {
             info.addPara("All Wormhole Tech systems online", Misc.getGrayColor(), 3f);
         } else {
-            info.addPara("%s subsystems offline", 3f, Misc.getGrayColor(), Misc.getHighlightColor(), "" + n);
+            info.addPara("%s systems damaged", 3f, Misc.getGrayColor(), Misc.getHighlightColor(), "" + n);
         }
     }
 
@@ -79,8 +79,11 @@ public class RestorationIntel extends BaseIntelPlugin {
         info.addPara("Each Citadel's Wormhole Tech (fighter bays, Damage Control Parties, Magazine Resupply, "
                 + "expanded missile racks, nuclear torpedo tubes and the Siege Drive) can be knocked offline by "
                 + "heavy battle damage, and much of it by losing the ship. Exposed systems like the fighter bays "
-                + "fail first; armored ones like the Siege Drive rarely. Deploying her at low combat readiness "
-                + "makes it worse.", pad);
+                + "fail first; armored ones like the Siege Drive rarely, and systems can fail mid-battle. Deploying "
+                + "her at low combat readiness makes it worse.", pad);
+        info.addPara("A damaged system keeps working, weaker, once its repair is %s done; below that it is offline. "
+                + "Only her own crews can repair Wormhole Tech: no yard, credits or hull restoration fixes it.", 3f, h,
+                Math.round(WormholeTechConfig.offlineBelow() * 100f) + "%");
         info.addPara("In the field: anywhere, while Crew Duty is set to Restoration. Need %s heavy machinery as tools and use %s supplies a day.",
                 pad, h, "" + (int) RestorationScript.HEAVY_MACHINERY_REQUIRED,
                 "" + (int) RestorationScript.SUPPLIES_PER_WORK_DAY);
@@ -102,11 +105,15 @@ public class RestorationIntel extends BaseIntelPlugin {
                     continue;
                 }
                 info.addPara("%s", 3f, h, r.status == null || r.status.isEmpty() ? "Repairs start tomorrow." : r.status);
+                String first = r.priorityName();
+                info.addPara("Repair order: %s. Change it with Crew Duty, Repair first.", 3f, g, h,
+                        first == null ? "standard" : first + " first");
                 List<Restoration.Job> jobs = r.jobs;
                 for (Restoration.Job j : jobs) {
                     if (j.done) continue;
-                    String where = j.needsDock ? " [dock]" : "";
-                    info.addPara(j.name + where + ": %s repaired", 3f, h, Math.round(j.fraction() * 100f) + "%");
+                    String where = (j.needsDock ? " [dock]" : "") + (Restoration.matches(j, r.priority) ? " [first]" : "");
+                    info.addPara(j.name + where + ": %s, %s repaired", 3f, h, r.stateOf(j),
+                            Math.round(j.fraction() * 100f) + "%");
                 }
             }
         }

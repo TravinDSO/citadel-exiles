@@ -17,7 +17,8 @@ import com.tdso.supercapitals.campaign.Restoration;
  * its full ammo. Weapons that regenerate ammo on their own (the nuke tubes) are skipped.
  *
  * A gentler cousin of vanilla's Missile Autoforge, which refills everything every 10-15 s.
- * Offline while the wormhole start's repair job for it is unfinished.
+ * Damaged (Wormhole Tech): the share restocked each cycle is scaled by the system's strength, read
+ * at each resupply so a failure mid-battle takes effect at the next cycle. Offline (strength 0): nothing.
  */
 public class TdsoMagazineResupply extends BaseHullMod {
 
@@ -34,7 +35,8 @@ public class TdsoMagazineResupply extends BaseHullMod {
         if (ship == null || !ship.isAlive() || ship.isHulk()) return;
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null) return;
-        if (Restoration.isOffline(ship.getFleetMemberId(), Restoration.MAGAZINE)) return;
+        float strength = Restoration.strength(ship.getFleetMemberId(), Restoration.MAGAZINE);
+        if (strength <= 0f) return;
 
         String key = KEY + ship.getId();
         State s = (State) engine.getCustomData().get(key);
@@ -53,7 +55,7 @@ public class TdsoMagazineResupply extends BaseHullMod {
             if (w.getAmmoPerSecond() > 0f) continue;   // regenerates by itself (nukes)
             int max = w.getMaxAmmo();
             if (w.getAmmo() >= max) continue;
-            int add = Math.max(1, Math.round(max * FRACTION));
+            int add = Math.max(1, Math.round(max * FRACTION * strength));
             w.setAmmo(Math.min(max, w.getAmmo() + add));
             reloaded++;
         }

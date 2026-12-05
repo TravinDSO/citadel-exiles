@@ -51,6 +51,8 @@ public class CitadelOps {
     public static final String ABILITY_MINING = "tdso_mining_run";
     public static final String ABILITY_DUTY = "tdso_crew_duty";
     public static final String ABILITY_PICKET = "tdso_picket_screen";
+    public static final String ABILITY_HYPER_JUMP = "tdso_hyper_jump";
+    public static final String ABILITY_TRADE = "tdso_trade_run";
 
     // Crew duties: the crews do one of these each day.
     public static final String DUTY_REPAIRS = "repairs";
@@ -68,9 +70,13 @@ public class CitadelOps {
     public static final float HOLD_MAX_BURN = 1.5f;
 
     // Fuel skimming
-    public static final float SKIM_GAS_GIANT_PER_DAY = 15f;
-    public static final float SKIM_STAR_PER_DAY = 8f;
-    public static final float SKIM_GAS_GIANT_RANGE = 500f;
+    /** Fuel a day from a gas giant, and from an ice giant (thinner on hydrogen). */
+    public static final float SKIM_GAS_GIANT_PER_DAY = 30f;
+    public static final float SKIM_ICE_GIANT_PER_DAY = 20f;
+    /** A yellow star's rate; other star types: skimRate(star). */
+    public static final float SKIM_STAR_PER_DAY = 16f;
+    /** How close to a gas or ice giant's surface the fleet must be to skim it. */
+    public static final float SKIM_GAS_GIANT_RANGE = 800f;
 
     // Readiness drills
     public static final float DRILL_CR_PER_DAY = 0.02f;
@@ -123,6 +129,8 @@ public class CitadelOps {
     public static final float CHARGE_MAX_BURN = 1.5f;
     /** Max burn multiplier in hyperspace (5 -> 2). */
     public static final float HYPER_BURN_MULT = 0.4f;
+    /** Storm strikes on her fleet do this share of their usual CR and hull damage (vanilla storm resistance stat). */
+    public static final float STORM_DAMAGE_MULT = 0.4f;
 
     // Scouts
     public static final float SCOUT_RANGE_LY = 10f;
@@ -169,6 +177,15 @@ public class CitadelOps {
     public float scoutCooldown = 0f;
     public int scoutsLost = 0;
     public float scoutGoneDays = 0f;
+    /** In-system sweep state (ScoutSweep): out sweeping, running home from a chase, per-pass rolls and finds. */
+    public boolean scoutSweep = false;
+    public boolean scoutRunning = false;
+    public java.util.Set<String> sweepRolled;
+    public java.util.List<String> sweepFound;
+    public java.util.List<String> scoutMarks;
+    public int sweepPasses = 0;
+    public float sweepScanTimer = 0f;
+    public float markCheckTimer = 0f;
 
     public boolean briefingShown = false;
 
@@ -179,6 +196,10 @@ public class CitadelOps {
 
     public String duty = DUTY_REPAIRS;
     public String dutyStatus = "";
+    /** True while a refining duty is digging its own ore on site (lights the panel's mine light). */
+    public boolean refineDigging = false;
+    /** Survey cost (supplies, heavy machinery, crew) of each planet when its prep began, to show the drop. */
+    public java.util.Map<String, int[]> surveyCostStart;
     public float skimmedTotal = 0f;
     public int skimDaysThisWeek = 0;
     public float skimmedThisWeek = 0f;
@@ -195,6 +216,10 @@ public class CitadelOps {
     public int miningDaysThisWeek = 0;
     public float minedThisWeek = 0f;
     public String miningStatus = "";
+    /** Asteroid mining: the rock being cut up (entity id), days of work on it, and rocks mined in total. */
+    public String rockTargetId;
+    public float rockProgress = 0f;
+    public int rocksMined = 0;
     /** True while the daily check says the crews can mine here; supplies then flow every frame. */
     public boolean miningActive = false;
     /** Restoration duty beside an unclaimed planet: the crews work the planet too. */
@@ -258,6 +283,66 @@ public class CitadelOps {
             if (Misc.getDistance(fleet, p) <= p.getRadius() + SKIM_GAS_GIANT_RANGE) return p;
         }
         return null;
+    }
+
+    /** Somewhere to skim fuel: the best gas/ice giant in range or star whose charge band the fleet is in. */
+    public static final class SkimSource {
+        public final com.fs.starfarer.api.campaign.SectorEntityToken body;
+        public final String name;
+        /** Fuel a day at crew output 100%. */
+        public final float rate;
+
+        SkimSource(com.fs.starfarer.api.campaign.SectorEntityToken body, String name, float rate) {
+            this.body = body;
+            this.name = name;
+            this.rate = rate;
+        }
+    }
+
+    /** Fuel a day a star yields to skimming, by type: hotter, more energetic stars give more. */
+    public static float skimRate(PlanetAPI star) {
+        String t = star == null || star.getTypeId() == null ? "" : star.getTypeId().toLowerCase();
+        if (t.contains("black_hole")) return 0f;
+        if (t.contains("neutron")) return 32f;
+        if (t.contains("blue_supergiant")) return 28f;
+        if (t.contains("blue_giant")) return 24f;
+        if (t.contains("red_giant") || t.contains("red_supergiant")) return 20f;
+        if (t.contains("white")) return 20f;
+        if (t.contains("yellow")) return SKIM_STAR_PER_DAY;
+        if (t.contains("orange")) return 14f;
+        if (t.contains("red_dwarf")) return 10f;
+        if (t.contains("brown")) return 8f;
+        if (t.contains("nebula")) return 6f;
+        return SKIM_STAR_PER_DAY;
+    }
+
+    /** Fuel a day from a gas or ice giant. */
+    public static float skimRateGiant(PlanetAPI p) {
+        String t = p.getTypeId() == null ? "" : p.getTypeId().toLowerCase();
+        return t.contains("ice") ? SKIM_ICE_GIANT_PER_DAY : SKIM_GAS_GIANT_PER_DAY;
+    }
+
+    /** The richest place to skim fuel from here, or null. A black hole's band offers nothing. */
+    public static SkimSource skimSourceHere(CampaignFleetAPI fleet) {
+        if (fleet == null || fleet.isInHyperspace() || fleet.getContainingLocation() == null) return null;
+        SkimSource best = null;
+        for (PlanetAPI p : fleet.getContainingLocation().getPlanets()) {
+            if (!p.isGasGiant()) continue;
+            if (Misc.getDistance(fleet, p) > p.getRadius() + SKIM_GAS_GIANT_RANGE) continue;
+            float r = skimRateGiant(p);
+            if (best == null || r > best.rate) best = new SkimSource(p, p.getName(), r);
+        }
+        StarSystemAPI sys = fleet.getStarSystem();
+        if (sys != null && !inStarHazard(fleet, sys)) {
+            for (PlanetAPI star : stars(sys)) {
+                if (Misc.getDistance(fleet.getLocation(), star.getLocation()) > hazardRadius(sys, star) + CHARGE_BAND) continue;
+                float r = skimRate(star);
+                if (r > 0f && (best == null || r > best.rate)) {
+                    best = new SkimSource(star, star.getName() + " (" + star.getTypeNameWithWorldLowerCase() + ")", r);
+                }
+            }
+        }
+        return best;
     }
 
     /** True in a star's jump-charging band (outside the corona, close in). */
@@ -419,14 +504,22 @@ public class CitadelOps {
         return isCharged() ? 0f : 1f - chargeFraction();
     }
 
-    /** Full-charge jump range: 6 LY at or below half of max CR, rising to 10 LY at max CR. */
+    /**
+     * Full-charge jump range: 6 LY at or below half of max CR, rising to 10 LY at max CR, times the jump
+     * drive's strength (a drive damaged by a failed Hyperspace Jump reaches less far; 0 when offline).
+     */
     public static float fullRangeLY(CampaignFleetAPI fleet) {
         FleetMemberAPI c = findCitadel(fleet);
         if (c == null) return RANGE_MIN_LY;
         float max = Math.max(0.01f, c.getRepairTracker().getMaxCR());
         float f = c.getRepairTracker().getCR() / max;
         float t = Math.max(0f, Math.min(1f, (f - 0.5f) / 0.5f));
-        return RANGE_MIN_LY + (RANGE_MAX_LY - RANGE_MIN_LY) * t;
+        return (RANGE_MIN_LY + (RANGE_MAX_LY - RANGE_MIN_LY) * t) * driveStrength(c);
+    }
+
+    /** The jump drive's strength: 1 undamaged, 0 offline (see Restoration.strength). */
+    public static float driveStrength(FleetMemberAPI citadel) {
+        return citadel == null ? 0f : Restoration.strength(citadel.getId(), Restoration.JUMP_DRIVE);
     }
 
     /** Range of the jump the drive can make right now (0 when it can't jump). */
@@ -485,13 +578,36 @@ public class CitadelOps {
         return false;
     }
 
+    /** True while the fleet sits in a hyperspace cell that is storming: the drive drinks the storm's energy. */
+    public static boolean inHyperStorm(CampaignFleetAPI fleet) {
+        if (fleet == null || !fleet.isInHyperspace()) return false;
+        com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin hyper = Misc.getHyperspaceTerrainPlugin();
+        if (hyper == null) return false;
+        com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin.CellStateTracker cell = hyper.getCellAt(fleet, 0f);
+        return cell != null && cell.isStorming();
+    }
+
+    /** True in hyperspace's deep clouds, where storms form. */
+    public static boolean inDeepHyperspace(CampaignFleetAPI fleet) {
+        if (fleet == null || !fleet.isInHyperspace()) return false;
+        com.fs.starfarer.api.impl.campaign.terrain.HyperspaceTerrainPlugin hyper = Misc.getHyperspaceTerrainPlugin();
+        return hyper != null && hyper.isInClouds(fleet);
+    }
+
     /** Null when the fleet can charge the jump drive here; otherwise the reason it can't. */
     public static String chargeBlocker(CampaignFleetAPI fleet) {
         if (fleet == null) return "No fleet.";
         if (findCitadel(fleet) == null) return "The Citadel is not in your fleet.";
         CitadelOps self = peek();
         if (self != null && self.terminal) return "Jump drive offline until her systems are back online.";
-        if (fleet.isInHyperspace()) return "Can't charge in hyperspace. Charge beside a star.";
+        if (driveStrength(findCitadel(fleet)) <= 0f) {
+            return "Jump drive offline: it needs repairs at a dock (Citadel Restoration).";
+        }
+        if (fleet.isInHyperspace()) {
+            if (inHyperStorm(fleet)) return null;
+            if (inDeepHyperspace(fleet)) return "In deep hyperspace: the drive charges while a storm is on her.";
+            return "In hyperspace the drive only charges inside a storm. Head into deep hyperspace.";
+        }
         StarSystemAPI sys = fleet.getStarSystem();
         if (sys == null) return "Charge beside a star.";
         if (inStarHazard(fleet, sys)) return "Too close to the star. Move out of the corona.";

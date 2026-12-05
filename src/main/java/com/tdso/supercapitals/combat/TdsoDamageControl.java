@@ -18,7 +18,10 @@ import com.tdso.supercapitals.campaign.Restoration;
  * - Both rates halve while the ship is under fire (took damage in the last few seconds).
  * - Disabled weapons and engines come back faster (same effect as Automated Repair Unit).
  *
- * Offline (does nothing) while the wormhole start's repair job for it is unfinished.
+ * Damaged (Wormhole Tech): armor and hull repair rates are scaled by the system's strength, read
+ * live every tick so a failure mid-battle slows or stops the crews at once. The weapon/engine repair
+ * bonus can only be set before the ship is created, so it uses the strength at deployment.
+ * Offline (strength 0): does nothing.
  */
 public class TdsoDamageControl extends BaseHullMod {
 
@@ -32,6 +35,7 @@ public class TdsoDamageControl extends BaseHullMod {
     public static final float WEAPON_ENGINE_REPAIR_BONUS = 50f; // percent faster
 
     private static final String KEY = "tdso_damage_control_";
+    private static final String STATUS_KEY = KEY + "status";
     private static final String ICON = "graphics/icons/hullsys/damper_field.png";
 
     public static class State {
@@ -39,12 +43,19 @@ public class TdsoDamageControl extends BaseHullMod {
         float lastHull = -1f;
         float lastArmor = -1f;
         float sinceHit = 999f;
+        // For the readout, refreshed each tick (the armor grid is too big to walk every frame).
+        float armorFrac = -1f;
+        float hullFrac = -1f;
+        boolean atCaps;
+        float strength = 1f;
     }
 
     public void applyEffectsBeforeShipCreation(HullSize hullSize, MutableShipStatsAPI stats, String id) {
         String memberId = stats.getFleetMember() == null ? null : stats.getFleetMember().getId();
-        if (Restoration.isOffline(memberId, Restoration.DAMAGE_CONTROL)) return;
-        float mult = 1f - WEAPON_ENGINE_REPAIR_BONUS * 0.01f;
+        float strength = Restoration.strength(memberId, Restoration.DAMAGE_CONTROL);
+        if (strength <= 0f) return;
+        // Stats can't change after creation, so a mid-battle failure keeps this bonus until the next fight.
+        float mult = 1f - WEAPON_ENGINE_REPAIR_BONUS * 0.01f * strength;
         stats.getCombatEngineRepairTimeMult().modifyMult(id, mult);
         stats.getCombatWeaponRepairTimeMult().modifyMult(id, mult);
     }
@@ -53,7 +64,6 @@ public class TdsoDamageControl extends BaseHullMod {
         if (ship == null || !ship.isAlive() || ship.isHulk()) return;
         CombatEngineAPI engine = Global.getCombatEngine();
         if (engine == null || engine.isPaused()) return;
-        if (Restoration.isOffline(ship.getFleetMemberId(), Restoration.DAMAGE_CONTROL)) return;
 
         String key = KEY + ship.getId();
         State s = (State) engine.getCustomData().get(key);
@@ -64,19 +74,25 @@ public class TdsoDamageControl extends BaseHullMod {
 
         s.sinceHit += amount;
         s.tick.advance(amount);
-        if (!s.tick.intervalElapsed()) {
+        // The first frame runs a measuring pass (dt 0) so the readout has numbers straight away.
+        boolean elapsed = s.tick.intervalElapsed();
+        if (!elapsed && s.armorFrac >= 0f) {
             showStatus(engine, ship, s);
             return;
         }
-        float dt = s.tick.getIntervalDuration();
+        float dt = elapsed ? s.tick.getIntervalDuration() : 0f;
+        s.strength = Restoration.strength(ship.getFleetMemberId(), Restoration.DAMAGE_CONTROL);
+        if (s.strength <= 0f && ship != engine.getPlayerShip()) return; // offline and nobody to show it to
 
         ArmorGridAPI grid = ship.getArmorGrid();
         float[][] cells = grid.getGrid();
         float armorTotal = 0f;
+        int cellCount = 0;
         for (int x = 0; x < cells.length; x++) {
             for (int y = 0; y < cells[x].length; y++) {
                 armorTotal += cells[x][y];
             }
+            cellCount += cells[x].length;
         }
 
         // Took damage since the last tick? Then the crews work under fire.
@@ -85,17 +101,20 @@ public class TdsoDamageControl extends BaseHullMod {
             (s.lastArmor >= 0f && armorTotal < s.lastArmor - 0.01f)) {
             s.sinceHit = 0f;
         }
-        float mult = s.sinceHit < UNDER_FIRE_SECONDS ? UNDER_FIRE_MULT : 1f;
+        float mult = (s.sinceHit < UNDER_FIRE_SECONDS ? UNDER_FIRE_MULT : 1f) * s.strength;
 
         // Armor: patch every cell up to the cap.
         float cellMax = grid.getMaxArmorInCell();
         float cellCap = cellMax * ARMOR_CAP;
         float cellGain = cellMax * ARMOR_RATE * mult * dt;
+        boolean below = false;
         boolean changed = false;
         for (int x = 0; x < cells.length; x++) {
             for (int y = 0; y < cells[x].length; y++) {
                 float v = cells[x][y];
                 if (v < cellCap) {
+                    below = true;
+                    if (cellGain <= 0f) continue;
                     float nv = Math.min(cellCap, v + cellGain);
                     grid.setArmorValue(x, y, nv);
                     armorTotal += nv - v;
@@ -108,21 +127,34 @@ public class TdsoDamageControl extends BaseHullMod {
         // Hull: restore up to the cap.
         float maxHull = ship.getMaxHitpoints();
         if (hull < maxHull * HULL_CAP) {
-            hull = Math.min(maxHull * HULL_CAP, hull + maxHull * HULL_RATE * mult * dt);
-            ship.setHitpoints(hull);
+            below = true;
+            if (mult > 0f) {
+                hull = Math.min(maxHull * HULL_CAP, hull + maxHull * HULL_RATE * mult * dt);
+                ship.setHitpoints(hull);
+            }
         }
 
         // Remember post-repair values so our own repairs are not read as damage next tick.
         s.lastHull = hull;
         s.lastArmor = armorTotal;
+        s.armorFrac = cellCount > 0 && cellMax > 0f ? armorTotal / (cellCount * cellMax) : 1f;
+        s.hullFrac = maxHull > 0f ? hull / maxHull : 1f;
+        s.atCaps = !below;
         showStatus(engine, ship, s);
     }
 
+    /** Armor and hull now against their caps, and what the crews are doing. Player's ship only. */
     private void showStatus(CombatEngineAPI engine, ShipAPI ship, State s) {
         if (ship != engine.getPlayerShip()) return;
-        boolean underFire = s.sinceHit < UNDER_FIRE_SECONDS;
-        engine.maintainStatusForPlayerShip(KEY + "status", ICON, "Damage control",
-                underFire ? "repairing under fire (reduced rate)" : "repairing armor and hull", false);
+        String state;
+        if (s.strength <= 0f) state = "offline";
+        else if (s.atCaps) state = "at caps";
+        else if (s.sinceHit < UNDER_FIRE_SECONDS) state = "slowed: under fire";
+        else state = "repairing";
+        if (s.strength > 0f && s.strength < 1f) state += " (crews at " + Math.round(s.strength * 100f) + "%)";
+        String text = "armor " + Math.round(s.armorFrac * 100f) + "% / " + Math.round(ARMOR_CAP * 100f)
+                + "%, hull " + Math.round(s.hullFrac * 100f) + "% / " + Math.round(HULL_CAP * 100f) + "%, " + state;
+        engine.maintainStatusForPlayerShip(STATUS_KEY, ICON, "Damage control", text, s.strength < 1f);
     }
 
     public String getDescriptionParam(int index, HullSize hullSize) {

@@ -77,8 +77,11 @@ public class SystemPickerDialog implements InteractionDialogPlugin {
             String label = "This system: " + here.getBaseName();
             if (ScoutReportIntel.forSystem(here) != null) label += " - scouted";
             opts.addOption(label, here.getId());
-            opts.setTooltip(here.getId(), "Sweep the system the fleet is in: settlements, hostile fleets, "
-                    + "salvage, asteroids and a preliminary survey of every planet.");
+            opts.setTooltip(here.getId(), "Sweep the system the fleet is in. The wing flies a loop and reports "
+                    + "as it goes: salvage, derelicts, caches, structures and planets worth working are marked on the "
+                    + "map; hidden ones are uncovered with luck, so it can take several passes. Hostile fleets and "
+                    + "stations are uncovered but kept clear of, and if anything chases the wing it runs straight "
+                    + "home. Also a preliminary survey of every planet.");
         } else if (systems.isEmpty()) {
             text.addPara("No star systems in range.", bad);
         }

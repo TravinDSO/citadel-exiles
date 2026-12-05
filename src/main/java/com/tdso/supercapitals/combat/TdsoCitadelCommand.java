@@ -164,8 +164,8 @@ public class TdsoCitadelCommand extends BaseHullMod {
         }
         Restoration r = ship == null ? null : Restoration.forMember(ship.getFleetMemberId());
         if (r != null) {
-            t.addPara("Wormhole Tech: %s subsystems still offline. See Citadel Restoration on the Intel screen.",
-                    pad, Misc.getNegativeHighlightColor(), "" + r.offlineCount());
+            t.addPara("Wormhole Tech: %s systems damaged, %s of them offline. See Citadel Restoration on the Intel "
+                    + "screen.", pad, Misc.getNegativeHighlightColor(), "" + r.offlineCount(), "" + r.offlineSystems());
         }
     }
 }

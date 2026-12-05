@@ -5,6 +5,60 @@
 	},
 	# Key that arms (press twice) and aborts (press once) the scuttle. LWJGL key code; 37 is K.
 	"tdso_scuttleKey":37,
+	# Citadel status panel on the campaign screen. hideAbilityButtons: the panel's buttons replace the
+	# Citadel's buttons on the ability bar (set false to keep both). The Citadel's updates go to the Updates box
+	# under the panel; alsoInMessageFeed: post them in the game's message feed too.
+	"tdso_citadelPanel":{
+		"enabled":true,
+		"hideAbilityButtons":true,
+		"alsoInMessageFeed":false,
+	},
+	# Wormhole Tech damage: how battle damage knocks the Citadel's special systems offline (DESIGN.md,
+	# "Wormhole Tech damage"). Every value is optional; the code has the same defaults.
+	"tdso_wormholeTech":{
+		# How easily damage reaches each system: chance per roll = (severity - threshold) x exposure.
+		"exposure":{
+			"bay":0.30,
+			"magazine":0.25,
+			"missile_racks":0.20,
+			"damage_control":0.12,
+			"nukes":0.10,
+			"siege_drive":0.06,
+		},
+		# Days of field work for a full repair. Docked work goes 3x faster.
+		"workDays":{
+			"bay":6,
+			"magazine":15,
+			"missile_racks":20,
+			"damage_control":20,
+			"nukes":25,
+			"siege_drive":30,
+			"jump_drive":30,
+		},
+		# Severity = hullWeight x hull lost + armorWeight x armor lost (fractions of max, capped at 1).
+		"hullWeight":0.6,
+		"armorWeight":0.4,
+		# Below this severity nothing breaks.
+		"threshold":0.10,
+		# Below this CR at deployment severity rises, up to double at 0 CR.
+		"lowCrThreshold":0.40,
+		"maxChance":0.95,
+		# Severity steps at which systems can fail during the fight (each step rolls its share).
+		"midCombatStep":0.05,
+		# Losing the ship: each bay's chance, the multiplier on other systems' exposure, and its cap.
+		"lossBayChance":0.5,
+		"lossExposureMult":2.5,
+		"lossMaxChance":0.85,
+		# A hit adds this share of a full repair, at least: grazes cost less, hard fights up to all of it.
+		"minWorkShare":0.25,
+		"lossMinWorkShare":0.6,
+		# Partial damage: a damaged system whose repair is at least this far along still works, at a
+		# strength equal to its repair progress. Below this it is offline.
+		"offlineBelow":0.5,
+		# Vanilla skills and hullmods that cut d-mods (Stats.DMOD_AVOID_PROB_MOD / DMOD_ACQUIRE_PROB_MOD)
+		# also protect Wormhole Tech: false to turn that off.
+		"useDmodSkills":true,
+	},
 	# Campaign effect sprites (tools/build_fx.py). Listed here so the game loads them at start.
 	"graphics":{
 		"tdso_fx":{

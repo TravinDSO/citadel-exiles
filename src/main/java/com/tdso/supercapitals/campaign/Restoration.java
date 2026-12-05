@@ -37,6 +37,8 @@ public class Restoration {
     public static final String SIEGE_DRIVE = "siege_drive";
     public static final String NUKES = "nukes";
     public static final String MISSILE_RACKS = "missile_racks";
+    /** The red-line jump drive. Only a failed Hyperspace Jump damages it, never battle. */
+    public static final String JUMP_DRIVE = "jump_drive";
     public static final String BAY_PREFIX = "bay_";
 
     /**
@@ -48,15 +50,31 @@ public class Restoration {
         public final String id;
         public final String name;
         public final boolean needsDock;
-        public final float workDays;
-        public final float exposure;
+        /** Defaults; the live values come from settings.json through {@link #workDays()} and {@link #exposure()}. */
+        public final float defaultWorkDays;
+        public final float defaultExposure;
 
         Sys(String id, String name, boolean needsDock, float workDays, float exposure) {
             this.id = id;
             this.name = name;
             this.needsDock = needsDock;
-            this.workDays = workDays;
-            this.exposure = exposure;
+            this.defaultWorkDays = workDays;
+            this.defaultExposure = exposure;
+        }
+
+        /** Key in the settings.json groups: "bay" for the bays, else the system id. */
+        public String key() {
+            return BAY_PREFIX.equals(id) ? "bay" : id;
+        }
+
+        /** Days of field work for a full repair (tdso_wormholeTech.workDays). */
+        public float workDays() {
+            return WormholeTechConfig.get("workDays", key(), defaultWorkDays);
+        }
+
+        /** How easily battle damage reaches it (tdso_wormholeTech.exposure). */
+        public float exposure() {
+            return WormholeTechConfig.get("exposure", key(), defaultExposure);
         }
     }
 
@@ -68,7 +86,13 @@ public class Restoration {
     public static final Sys SYS_NUKES = new Sys(NUKES, "Nuclear torpedo tubes", true, 25f, 0.10f);
     public static final Sys SYS_SIEGE_DRIVE = new Sys(SIEGE_DRIVE, "Siege Drive", true, 30f, 0.06f);
 
-    /** Every system but the bays, in repair order (bays go right after Damage Control). */
+    /**
+     * Not in SYSTEMS: battle never reaches it (no exposure). A failed Hyperspace Jump damages it; a damaged
+     * drive's range is cut in proportion, and an offline one can't charge or jump.
+     */
+    public static final Sys SYS_JUMP_DRIVE = new Sys(JUMP_DRIVE, "Red-line jump drive", true, 30f, 0f);
+
+    /** Every system but the bays and the jump drive, in repair order (bays go right after Damage Control). */
     public static final Sys[] SYSTEMS = {SYS_DAMAGE_CONTROL, SYS_MAGAZINE, SYS_MISSILE_RACKS, SYS_NUKES, SYS_SIEGE_DRIVE};
 
     /** One repair job. workDays at field rate; docked work goes faster. */
@@ -95,8 +119,15 @@ public class Restoration {
     public String memberId;
     /** For the intel screen; refreshed whenever the ship is seen. */
     public String shipName;
+    /** Her hull's fighter bays, for bay labels; refreshed whenever the ship is seen (0 in pre-v0.16 records). */
+    public int totalBays;
     public List<Job> jobs = new ArrayList<>();
     public String status = "";
+    /**
+     * What the player told the crews to repair first: a system id, BAY_PREFIX for the fighter bays, or null
+     * for the standard order. Kept until changed; ignored once that system is repaired.
+     */
+    public String priority;
     /** Only meaningful on pre-v0.16 records; nothing reads it now. */
     public boolean complete;
 
@@ -110,12 +141,13 @@ public class Restoration {
         r.jobs.add(newJob(SYS_MISSILE_RACKS, 0));
         r.jobs.add(newJob(SYS_NUKES, 0));
         r.jobs.add(newJob(SYS_SIEGE_DRIVE, 0));
+        r.relabelBays();
         return r;
     }
 
     private static Job newJob(Sys s, int bay) {
-        if (s == SYS_BAY) return new Job(BAY_PREFIX + bay, "Fighter bay " + bay, s.needsDock, s.workDays);
-        return new Job(s.id, s.name, s.needsDock, s.workDays);
+        if (s == SYS_BAY) return new Job(BAY_PREFIX + bay, "Fighter bay " + bay, s.needsDock, s.workDays());
+        return new Job(s.id, s.name, s.needsDock, s.workDays());
     }
 
     // ---- registry ------------------------------------------------------------------------
@@ -146,6 +178,10 @@ public class Restoration {
             map.put(member.getId(), r);
         }
         r.shipName = member.getShipName();
+        try {
+            r.totalBays = member.getHullSpec().getFighterBays();
+        } catch (Throwable ignored) {
+        }
         return r;
     }
 
@@ -156,10 +192,15 @@ public class Restoration {
         return r == null || r.offlineCount() == 0 ? null : r;
     }
 
-    /** True when the subsystem is offline on this member. Unknown members are fully online. */
+    /** True when the subsystem doesn't work at all on this member (strength 0). Unknown members are fully online. */
     public static boolean isOffline(String memberId, String subsystem) {
+        return strength(memberId, subsystem) <= 0f;
+    }
+
+    /** How well the subsystem works on this member: 1 undamaged, 0 offline, in between when damaged but working. */
+    public static float strength(String memberId, String subsystem) {
         Restoration r = forMember(memberId);
-        return r != null && !r.isOnline(subsystem);
+        return r == null ? 1f : r.strength(subsystem);
     }
 
     /** Records with work left for Citadels in this fleet, in fleet order. */
@@ -231,6 +272,7 @@ public class Restoration {
      */
     public String damage(Sys s, int bay, float severity) {
         String id = s == SYS_BAY ? BAY_PREFIX + bay : s.id;
+        if (s == SYS_BAY) relabelBays();
         Job job = null;
         for (Job j : jobs) {
             if (j.id.equals(id) && !j.done) job = j;
@@ -241,8 +283,43 @@ public class Restoration {
             jobs.add(job);
         }
         job.progress = Math.max(0f, job.progress - job.workDays * Math.min(1f, Math.max(0f, severity)));
+        if (s == SYS_BAY) relabelBays();
         sortJobs();
-        return job.name;
+        return s == SYS_BAY ? SYS_BAY.name : job.name;
+    }
+
+    /**
+     * Bays are interchangeable, and the game can only cut fighter bays from the end of the list. So the bay
+     * labels follow the damage: the least repaired bay is always the highest number. Offline bays then
+     * always form the tail of the list, and "Fighter bay 16" really is the bay whose wing is grounded.
+     * Called after any bay damage, at the wormhole start, and on load.
+     */
+    public void relabelBays() {
+        List<Job> bays = new ArrayList<>();
+        for (Iterator<Job> it = jobs.iterator(); it.hasNext(); ) {
+            Job j = it.next();
+            if (!j.id.startsWith(BAY_PREFIX)) continue;
+            it.remove();
+            if (!j.done) bays.add(j);
+        }
+        if (bays.isEmpty()) return;
+        // Most repaired first, so it gets the lowest number.
+        bays.sort((a, b) -> Float.compare(b.fraction(), a.fraction()));
+        int top = Math.max(totalBays, bays.size());
+        for (int i = 0; i < bays.size(); i++) {
+            int n = top - bays.size() + 1 + i;
+            bays.get(i).id = BAY_PREFIX + n;
+            bays.get(i).name = "Fighter bay " + n;
+        }
+        jobs.addAll(bays);
+        sortJobs();
+    }
+
+    /** Relabels every record's bays (pre-v0.16 records numbered them from bay 1). */
+    public static void normalizeAll() {
+        for (Restoration r : registry().values()) {
+            if (r != null) r.relabelBays();
+        }
     }
 
     /** A bay number that is currently online, or -1. */
@@ -265,6 +342,7 @@ public class Restoration {
         if (MAGAZINE.equals(id)) return 200;
         if (MISSILE_RACKS.equals(id)) return 300;
         if (NUKES.equals(id)) return 400;
+        if (JUMP_DRIVE.equals(id)) return 450;
         if (SIEGE_DRIVE.equals(id)) return 500;
         return 600;
     }
@@ -282,6 +360,7 @@ public class Restoration {
 
     // ---- queries -------------------------------------------------------------------------
 
+    /** Fully repaired: no unfinished repair job. A damaged system can still be working; see {@link #strength}. */
     public boolean isOnline(String subsystem) {
         for (Job j : jobs) {
             if (j.id.equals(subsystem) && !j.done) return false;
@@ -289,7 +368,63 @@ public class Restoration {
         return true;
     }
 
+    /**
+     * 1 when the subsystem has no unfinished repair. A damaged one still works, at a strength equal to how
+     * far along its repair is, once that is at least WormholeTechConfig.offlineBelow(); below that it is 0.
+     */
+    public float strength(String subsystem) {
+        for (Job j : jobs) {
+            if (j.id.equals(subsystem) && !j.done) {
+                float f = j.fraction();
+                return f >= WormholeTechConfig.offlineBelow() ? f : 0f;
+            }
+        }
+        return 1f;
+    }
+
+    /** Works at all (strength above 0), even if damaged. */
+    public boolean isWorking(String subsystem) {
+        return strength(subsystem) > 0f;
+    }
+
+    /** Strength of fighter bay n (1-based). */
+    public float bayStrength(int n) {
+        return strength(BAY_PREFIX + n);
+    }
+
+    /** Bays that don't work at all: the game cuts this many from the end of the bay list. */
     public int offlineBays() {
+        int n = 0;
+        for (Job j : jobs) {
+            if (j.id.startsWith(BAY_PREFIX) && !j.done && strength(j.id) <= 0f) n++;
+        }
+        return n;
+    }
+
+    /** Systems with an unfinished repair that don't work at all (strength 0). */
+    public int offlineSystems() {
+        int n = 0;
+        for (Job j : jobs) if (!j.done && strength(j.id) <= 0f) n++;
+        return n;
+    }
+
+    /** Bays' combined output: each damaged bay counts for its strength. totalBays when nothing is damaged. */
+    public float effectiveBays(int hullBays) {
+        float out = hullBays;
+        for (Job j : jobs) {
+            if (j.id.startsWith(BAY_PREFIX) && !j.done) out -= 1f - strength(j.id);
+        }
+        return Math.max(0f, out);
+    }
+
+    /** "offline" or "working at 70%", for readouts. */
+    public String stateOf(Job j) {
+        float s = j.done ? 1f : strength(j.id);
+        return s <= 0f ? "offline" : "working at " + Math.round(s * 100f) + "%";
+    }
+
+    /** Bays with an unfinished repair, working or not. */
+    public int damagedBays() {
         int n = 0;
         for (Job j : jobs) {
             if (j.id.startsWith(BAY_PREFIX) && !j.done) n++;
@@ -307,13 +442,62 @@ public class Restoration {
         return offlineCount() == 0;
     }
 
-    /** Docked: dock-only jobs first, then field jobs. In the field: field jobs only. */
+    /**
+     * The player's priority first, if it can be worked here. Then the standard order: docked, dock-only
+     * jobs first, then field jobs; in the field, field jobs only.
+     */
     public Job pickJob(boolean docked) {
+        if (priority != null) {
+            for (Job j : jobs) if (!j.done && matches(j, priority) && (docked || !j.needsDock)) return j;
+        }
         if (docked) {
             for (Job j : jobs) if (!j.done && j.needsDock) return j;
         }
         for (Job j : jobs) if (!j.done && !j.needsDock) return j;
         return null;
+    }
+
+    /** Whether a job belongs to a priority choice (BAY_PREFIX stands for every fighter bay). */
+    public static boolean matches(Job j, String choice) {
+        return choice != null && (BAY_PREFIX.equals(choice) ? j.id.startsWith(BAY_PREFIX) : j.id.equals(choice));
+    }
+
+    /** The unfinished priority choices, in the standard order: {choice, label}. Bays are one choice. */
+    public List<String[]> priorityChoices() {
+        List<String[]> out = new ArrayList<>();
+        int bays = 0;
+        boolean baysDock = false;
+        for (Job j : jobs) {
+            if (j.done) continue;
+            if (j.id.startsWith(BAY_PREFIX)) {
+                if (bays++ == 0) out.add(new String[]{BAY_PREFIX, null});
+                baysDock |= j.needsDock;
+                continue;
+            }
+            out.add(new String[]{j.id, j.name + (j.needsDock ? " [dock]" : "") + ", " + stateOf(j) + ", "
+                    + Math.round(j.fraction() * 100f) + "% repaired"});
+        }
+        for (String[] c : out) {
+            if (c[1] == null) c[1] = (bays == 1 ? "1 fighter bay" : bays + " fighter bays") + (baysDock ? " [dock]" : "");
+        }
+        return out;
+    }
+
+    /** "Siege Drive", "the fighter bays", or null when the standard order applies (or the choice is finished). */
+    public String priorityName() {
+        if (priority == null) return null;
+        for (Job j : jobs) {
+            if (j.done || !matches(j, priority)) continue;
+            return BAY_PREFIX.equals(priority) ? "the fighter bays" : j.name;
+        }
+        return null;
+    }
+
+    /** True when a priority is set but it needs a dock and she isn't docked. */
+    public boolean priorityWaitsForDock(boolean docked) {
+        if (docked || priorityName() == null) return false;
+        for (Job j : jobs) if (!j.done && matches(j, priority) && !j.needsDock) return false;
+        return true;
     }
 
     public boolean hasDockOnlyLeft() {

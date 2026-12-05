@@ -3,12 +3,73 @@
 [DESIGN.md](DESIGN.md) has the details and numbers for every version.
 
 ## Unreleased
+- **Fuel skimming doubled.** Gas giants now give 30 fuel a day, ice giants 20, and stars 8-32 by type
+  (yellow 16, neutron 32, nebula 6; still none from a black hole).
+- **Asteroid ore halved.** A rock now yields 1.5 times the belt's ore and rare ore (was 3), still scaled by its
+  size, and never less than 1.25 times belt mining, so even a small rock is worth it. Local extras are unchanged.
+- **Scout sweeps.** Sent to sweep the system you're in, the scout wing flies a loop and reports as it goes.
+  Salvage, derelicts, caches, structures and planets worth working are reported, and the salvage and structures
+  are marked on the map. Hidden things are uncovered with luck, so it can take more than one pass. Hostile fleets
+  and stations are uncovered but kept clear of, and if anything chases the wing it runs straight back to the
+  Citadel. Asteroids are never marked. Uncovered and marked things stay on the map wherever you are, including
+  derelicts, debris and caches that normally only show inside sensor range. Done early? The scout button becomes RECALL while the wing is out.
+- **Survey prep bars.** The status panel shows three bars, for heavy machinery, supplies and crew, falling to
+  half as prep goes on. The stage being worked flashes a soft orange border, and a finished one turns solid green.
+- **Storms can't push the Citadel.** In hyperspace, storm strikes no longer throw her off course, and they do
+  40% of their usual damage to her fleet.
+- **Refining digs its own ore.** Holding position at an ore site (asteroid belt, field or ring, or an
+  unclaimed rocky planet), the refining duties dig the site's ore and rare ore (as much as Mining would) and
+  refine it straight into metals and then supplies or heavy machinery. They leave the big asteroids to Mining.
+- **Charge in a storm.** Stuck in hyperspace, the jump drive now charges while a hyperspace storm is on her,
+  and both Red Line Jump and Hyperspace Jump can be made from hyperspace.
 - **Wormhole Tech can be damaged.** The hullmod formerly called *Wormhole Damage* is now **Wormhole Tech**,
   built into every Citadel. Heavy battle damage can knock her special systems offline: fighter bays most
   easily, then Magazine Resupply, the missile racks, Damage Control, the nukes, and the Siege Drive least.
   A hard fight usually costs a bay or two. Low combat readiness makes it worse, and losing the ship wrecks
   many systems at once. Repairs work as before (Restoration duty in the field, faster at a dock), for
   every Citadel you own.
+- **Partial damage.** A damaged system keeps working at a strength equal to its repair progress, until it
+  falls below half: Damage Control repairs slower, Magazine Resupply restocks less, the nukes reload
+  slower, the Siege Drive burns weaker, and a damaged bay rebuilds its wing slower.
+- **Systems can fail mid-battle**, announced in the combat log and over the ship, and take effect at once.
+- **Combat readouts.** Status lines for each damaged system, the fighter bays, and Damage Control's progress
+  toward its repair caps.
+- **Skills help.** Vanilla skills that reduce d-mods (such as Hull Restoration) also protect Wormhole Tech.
+- **Bay numbers are honest.** The bay listed as offline is now the bay whose wing is grounded. Older saves
+  are renumbered on load.
+- Only the Citadel's own crews can repair Wormhole Tech: no yard, credits or hull restoration.
+- Every Wormhole Tech damage number is now in `data/config/settings.json` (`tdso_wormholeTech`).
+- **Hyperspace Jump (new ability).** Set a course on the map, then throw the charged Citadel into hyperspace
+  at that destination. Safe within the drive's range. Beyond it, the chance of success is range / distance,
+  and a failure drops her at the edge of range and damages that share of her systems, and always the jump
+  drive, by that share of a full repair. The jump drive is a new dock-repaired Wormhole Tech system; a
+  damaged drive shortens both jumps.
+- **Citadel status panel.** A panel on the campaign screen shows the jump drive's charge and range, the crews'
+  duty, repairs and the scout wing, with indicator lights for what can be done where she is: drive charging,
+  fuel skimming, mining, survey prep, planet work and dock repairs (green working, amber possible here). Its
+  buttons (Jump, Hyper, Scout, Duty, Picket) replace the Citadel's buttons on the ability bar. Drag it by the
+  title; click the title to fold it. `tdso_citadelPanel` in settings.json can bring the bar buttons back.
+- **Trade Run (new).** Send the Citadel's freighter with up to 1000 units of cargo to a friendly market within
+  15 light-years, to sell at base price with no tariffs. The dialog warns that it flies alone: if hostiles catch
+  it and it can't get away, they take the cargo. The thief is marked on the map, and beating it in battle gets
+  the cargo back. A destroyed freighter takes 20 days and 40 supplies to replace. TRADE button on the panel.
+- **Fuel skimming varies by source.** Stars give fuel by type, from 4 a day (brown dwarf) to 16 (neutron star);
+  a black hole gives none. Gas giants give 15 a day and ice giants 10, now from up to 800 from the surface
+  (was 500). The richest source in reach is used. The Skim light's hover text names the source and its rate,
+  and lists every kind of source when there's nothing here.
+- **Updates box.** The Citadel's updates (charge, duties, repairs, the scout, finds) now appear in a box under
+  the status panel instead of the game's message feed: the latest one, or press MORE for the latest and the 10
+  before it. Hovering a status light explains what is possible now in that state. A light beside the duty shows green while
+  the crews can carry on, red when the duty has stopped (hover it for why).
+- **Rift jumps.** Red Line and Hyperspace jumps now look like the opening: she turns toward the destination, a
+  rift tears open, she races into it, and comes out of another rift at the far end, braking hard.
+- **Asteroid mining.** On Mining duty in an asteroid belt or field, the crews go for the biggest asteroid in
+  reach, marked with a faint glow and sparks. A rock yields three times the ore and rare ore, plus volatiles,
+  organics or rare ore depending on the nearest planet or moon and the star; bigger rocks give more a day. Each rock is mined once, then it
+  is gone and the crews move to the next; with none in reach they mine the belt as before. About 1% of days
+  turn up something extra: ship debris, jettisoned cargo or a lost weapon.
+- **Repair first.** Crew Duty has a new *Repair first* choice: pick which damaged system (or the fighter bays)
+  the crews fix before the rest. Citadel Restoration shows the current order.
 - Fixed a crash when opening Citadel Restoration in the Fleet log.
 
 ## 0.15.0

@@ -26,7 +26,8 @@ public class RedLineJumpAbility extends InstantAbility {
         CampaignFleetAPI fleet = getFleet();
         CitadelOps ops = CitadelOps.get();
         return fleet != null && ops != null && !ops.terminal && (ops.isCharged() || ops.canEmergencyJump())
-                && CitadelOps.findCitadel(fleet) != null && !fleet.isInHyperspace() && super.isUsable();
+                && CitadelOps.findCitadel(fleet) != null
+                && CitadelOps.driveStrength(CitadelOps.findCitadel(fleet)) > 0f && super.isUsable();
     }
 
     // The button fills up as the drive charges: orange while only an emergency jump (or nothing)
@@ -67,7 +68,8 @@ public class RedLineJumpAbility extends InstantAbility {
                 (int) CitadelOps.RANGE_MAX_LY + " light-years", (int) CitadelOps.RANGE_MIN_LY + "",
                 Math.round(CitadelOps.JUMP_CR_COST * 100f) + "%");
         tooltip.addPara("The drive charges over %s while the fleet holds still just outside a star's corona. "
-                + "Moving away pauses the charge.", 10f, h, (int) CitadelOps.CHARGE_DAYS + " days");
+                + "Moving away pauses the charge. In hyperspace it charges only inside a storm, and the jump "
+                + "can be made from there.", 10f, h, (int) CitadelOps.CHARGE_DAYS + " days");
         tooltip.addPara("Emergency jump: from %s charge, jump up to %s. The less charge, the more likely the jump "
                 + "collapses and drops the fleet into hyperspace part way. Costs %s CR.", 10f, h,
                 Math.round(CitadelOps.EMERGENCY_MIN_CHARGE * 100f) + "%",
@@ -81,10 +83,15 @@ public class RedLineJumpAbility extends InstantAbility {
         }
         tooltip.addPara("Range at current readiness: %s", 10f, h,
                 String.format("%.1f light-years", CitadelOps.fullRangeLY(fleet)));
-        if (fleet.isInHyperspace() && (ops.isCharged() || ops.canEmergencyJump())) {
-            tooltip.addPara("Charged, but the drive can't jump from hyperspace. Enter a star system first.",
+        float drive = CitadelOps.driveStrength(CitadelOps.findCitadel(fleet));
+        if (drive <= 0f) {
+            tooltip.addPara("The jump drive is offline: it needs repairs at a dock (Citadel Restoration).",
                     Misc.getNegativeHighlightColor(), 3f);
-        } else if (ops.isCharged()) {
+        } else if (drive < 1f) {
+            tooltip.addPara("The jump drive is damaged: working at %s, so range is cut to match.", 3f,
+                    Misc.getNegativeHighlightColor(), Math.round(drive * 100f) + "%");
+        }
+        if (ops.isCharged()) {
             tooltip.addPara("Charged and ready.", Misc.getPositiveHighlightColor(), 3f);
         } else {
             tooltip.addPara("Charge: %s", 3f, h, Math.round(100f * ops.chargeFraction()) + "%");
