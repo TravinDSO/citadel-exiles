@@ -17,6 +17,12 @@ public class LaunchScoutAbility extends InstantAbility {
     protected void activateImpl() {
         CampaignFleetAPI fleet = getFleet();
         if (fleet == null || !fleet.isPlayerFleet()) return;
+        CitadelOps ops = CitadelOps.get();
+        if (ops != null && ops.isScoutOut()) {
+            // Out already: the button calls it back.
+            com.tdso.supercapitals.campaign.ScoutMission.recall(ops);
+            return;
+        }
         Global.getSector().getCampaignUI().showInteractionDialog(
                 new SystemPickerDialog(SystemPickerDialog.Mode.SCOUT), fleet);
     }
@@ -25,8 +31,9 @@ public class LaunchScoutAbility extends InstantAbility {
     public boolean isUsable() {
         CampaignFleetAPI fleet = getFleet();
         CitadelOps ops = CitadelOps.get();
-        return fleet != null && ops != null && !ops.terminal && !ops.isScoutOut() && ops.scoutCooldown <= 0f
-                && CitadelOps.findCitadel(fleet) != null && super.isUsable();
+        if (fleet == null || ops == null || ops.terminal) return false;
+        if (ops.isScoutOut()) return com.tdso.supercapitals.campaign.ScoutMission.canRecall(ops);
+        return ops.scoutCooldown <= 0f && CitadelOps.findCitadel(fleet) != null && super.isUsable();
     }
 
     @Override
@@ -43,6 +50,10 @@ public class LaunchScoutAbility extends InstantAbility {
                 + "for %s and flies back. The report (settlements, hostile fleets, salvage, asteroids and a "
                 + "preliminary survey of every planet) appears on the Intel screen.", 10f, h,
                 (int) CitadelOps.SCOUT_RANGE_LY + " light-years", (int) CitadelOps.SCOUT_SURVEY_DAYS + " days");
+        tooltip.addPara("Sweeping the system you're in, it flies a loop instead and reports finds as it goes: "
+                + "salvage, derelicts, caches and structures are marked on the map, and hidden things are uncovered "
+                + "with luck, so another pass may turn up more. It keeps clear of anything hostile (but uncovers it) "
+                + "and runs straight home if chased.", 10f);
         tooltip.addPara("The wing can be caught. Losing it costs %s supplies and %s days to rebuild.", 10f,
                 Misc.getGrayColor(), h, (int) CitadelOps.SCOUT_LOSS_SUPPLIES + "",
                 (int) CitadelOps.SCOUT_REBUILD_DAYS + "");
@@ -56,6 +67,8 @@ public class LaunchScoutAbility extends InstantAbility {
         if (ops.isScoutOut()) {
             tooltip.addPara("The wing is out" + (ops.scoutTargetName == null ? "" : ", headed for "
                     + ops.scoutTargetName) + (ops.scoutReturning ? " (returning)" : "") + ".", h, 10f);
+            if (!ops.scoutReturning) tooltip.addPara("Use again to recall it: it flies straight back to the Citadel.",
+                    Misc.getGrayColor(), 3f);
         } else if (ops.scoutCooldown > 0f) {
             tooltip.addPara("Ready in %s days.", 10f, h, "" + (int) Math.ceil(ops.scoutCooldown));
         } else {

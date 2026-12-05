@@ -33,7 +33,55 @@ public final class ScoutMission {
         CitadelOps ops = CitadelOps.get();
         if (ops.isScoutOut()) return "The scout wing is already out.";
         if (ops.scoutCooldown > 0f) return "The scout wing is not ready yet.";
+        // The system she is in: fly a sweep and report finds as they turn up.
+        if (target == player.getStarSystem() && !player.isInHyperspace()) return ScoutSweep.launch(player, target);
 
+        CampaignFleetAPI scout = createScout(player);
+        SectorEntityToken star = target.getStar() != null ? target.getStar() : target.getCenter();
+        scout.addAssignment(FleetAssignment.GO_TO_LOCATION, star, 200f, "scouting " + target.getBaseName());
+        scout.addAssignment(FleetAssignment.ORBIT_PASSIVE, star, CitadelOps.SCOUT_SURVEY_DAYS,
+                "surveying " + target.getBaseName(), new SurveyDone(target.getId()));
+        scout.addAssignment(FleetAssignment.GO_TO_LOCATION, player, 300f, "returning to the Citadel",
+                new Returned());
+
+        ops.scoutFleet = scout;
+        ops.scoutGoneDays = 0f;
+        ops.scoutTargetId = target.getId();
+        ops.scoutTargetName = target.getBaseName();
+        ops.scoutReturning = false;
+        ScoutSweep.reset(ops);
+        LOG.info("tdso: scout launched to " + target.getName());
+        return "The scout wing launches for " + target.getBaseName() + ". Its report will appear on the Intel "
+                + "screen once it has surveyed the system.";
+    }
+
+    /** True while the wing is out and could still be called back (not already heading home). */
+    public static boolean canRecall(CitadelOps ops) {
+        return ops != null && ops.scoutFleet != null && ops.scoutFleet.isAlive() && !ops.scoutReturning;
+    }
+
+    /**
+     * Calls the wing back: it drops what it's doing and flies straight to the Citadel. A sweep files what it
+     * found so far; a survey of another system that hasn't finished files nothing.
+     */
+    public static String recall(CitadelOps ops) {
+        if (!canRecall(ops)) return "The scout wing is not out, or already on its way back.";
+        CampaignFleetAPI scout = ops.scoutFleet;
+        CampaignFleetAPI player = Global.getSector().getPlayerFleet();
+        if (ops.scoutSweep && scout.getContainingLocation() instanceof StarSystemAPI) {
+            ScoutSweep.finishPass(ops, (StarSystemAPI) scout.getContainingLocation(), true);
+        }
+        ops.scoutReturning = true;
+        scout.clearAssignments();
+        scout.addAssignment(FleetAssignment.GO_TO_LOCATION, player, 300f, "returning to the Citadel", new Returned());
+        LOG.info("tdso: scout recalled");
+        String msg = "Scout wing recalled: flying straight back to the Citadel.";
+        com.tdso.supercapitals.campaign.ui.CitadelLog.post(msg, Misc.getHighlightColor());
+        return msg;
+    }
+
+    /** The scout wing's fleet, launched beside the player and listened to for loss. */
+    static CampaignFleetAPI createScout(CampaignFleetAPI player) {
         CampaignFleetAPI scout = Global.getFactory().createEmptyFleet(Factions.PLAYER, "Citadel Scout", true);
         for (String v : SCOUT_VARIANTS) {
             FleetMemberAPI m = Global.getFactory().createFleetMember(FleetMemberType.SHIP, v);
@@ -46,23 +94,8 @@ public final class ScoutMission {
         scout.setTransponderOn(true);
         player.getContainingLocation().addEntity(scout);
         scout.setLocation(player.getLocation().x, player.getLocation().y);
-
-        SectorEntityToken star = target.getStar() != null ? target.getStar() : target.getCenter();
-        scout.addAssignment(FleetAssignment.GO_TO_LOCATION, star, 200f, "scouting " + target.getBaseName());
-        scout.addAssignment(FleetAssignment.ORBIT_PASSIVE, star, CitadelOps.SCOUT_SURVEY_DAYS,
-                "surveying " + target.getBaseName(), new SurveyDone(target.getId()));
-        scout.addAssignment(FleetAssignment.GO_TO_LOCATION, player, 300f, "returning to the Citadel",
-                new Returned());
-
         scout.addEventListener(new ScoutListener());
-        ops.scoutFleet = scout;
-        ops.scoutGoneDays = 0f;
-        ops.scoutTargetId = target.getId();
-        ops.scoutTargetName = target.getBaseName();
-        ops.scoutReturning = false;
-        LOG.info("tdso: scout launched to " + target.getName());
-        return "The scout wing launches for " + target.getBaseName() + ". Its report will appear on the Intel "
-                + "screen once it has surveyed the system.";
+        return scout;
     }
 
     /**
@@ -71,6 +104,7 @@ public final class ScoutMission {
      */
     public static void track(CitadelOps ops, float days) {
         if (ops.scoutCooldown > 0f) ops.scoutCooldown = Math.max(0f, ops.scoutCooldown - days);
+        ScoutSweep.clearMarks(ops, days);
         CampaignFleetAPI scout = ops.scoutFleet;
         if (scout == null) return;
 
@@ -90,7 +124,9 @@ public final class ScoutMission {
         if (ops.scoutReturning && player != null && scout.getContainingLocation() == player.getContainingLocation()
                 && Misc.getDistance(scout, player) < player.getRadius() + 200f) {
             home(ops);
+            return;
         }
+        if (ops.scoutSweep && ops.scoutFleet != null) ScoutSweep.track(ops, scout, days);
     }
 
     static void home(CitadelOps ops) {
@@ -98,9 +134,10 @@ public final class ScoutMission {
         ops.scoutFleet = null;
         ops.scoutReturning = false;
         ops.scoutCooldown = CitadelOps.SCOUT_TURNAROUND_DAYS;
+        ScoutSweep.reset(ops);
         if (scout != null && scout.isAlive()) scout.despawn(FleetDespawnReason.REACHED_DESTINATION, null);
         LOG.info("tdso: scout back aboard");
-        Global.getSector().getCampaignUI().addMessage("The scout wing is back aboard the Citadel.",
+        com.tdso.supercapitals.campaign.ui.CitadelLog.post("The scout wing is back aboard the Citadel.",
                 Misc.getPositiveHighlightColor());
     }
 
@@ -109,13 +146,14 @@ public final class ScoutMission {
         ops.scoutFleet = null;
         ops.scoutReturning = false;
         ops.scoutsLost++;
+        ScoutSweep.reset(ops);
         ops.scoutCooldown = CitadelOps.SCOUT_REBUILD_DAYS;
         CampaignFleetAPI player = Global.getSector().getPlayerFleet();
         if (player != null) {
             float take = Math.min(CitadelOps.SCOUT_LOSS_SUPPLIES, player.getCargo().getSupplies());
             player.getCargo().removeSupplies(take);
         }
-        Global.getSector().getCampaignUI().addMessage("Scout wing " + how + where
+        com.tdso.supercapitals.campaign.ui.CitadelLog.post("Scout wing " + how + where
                 + ". Rebuilding a new wing will take " + (int) CitadelOps.SCOUT_REBUILD_DAYS + " days and "
                 + (int) CitadelOps.SCOUT_LOSS_SUPPLIES + " supplies.", Misc.getNegativeHighlightColor());
         LOG.info("tdso: scout lost (" + how + ")" + where);
@@ -133,8 +171,9 @@ public final class ScoutMission {
                 // Removed for some other reason: don't charge the player for it.
                 ops.scoutFleet = null;
                 ops.scoutReturning = false;
+                ScoutSweep.reset(ops);
                 ops.scoutCooldown = CitadelOps.SCOUT_TURNAROUND_DAYS;
-                Global.getSector().getCampaignUI().addMessage("The scout wing has returned to the Citadel.",
+                com.tdso.supercapitals.campaign.ui.CitadelLog.post("The scout wing has returned to the Citadel.",
                         Misc.getPositiveHighlightColor());
             }
         }
@@ -143,7 +182,7 @@ public final class ScoutMission {
             String outcome = fleet == primaryWinner ? "won" : "lost";
             LOG.info("tdso: scout fleet fought a battle (" + outcome + "), " + fleet.getFleetData().getNumMembers()
                     + " ships left");
-            Global.getSector().getCampaignUI().addMessage("The scout wing was attacked"
+            com.tdso.supercapitals.campaign.ui.CitadelLog.post("The scout wing was attacked"
                     + (fleet.getFleetData().getNumMembers() > 0 ? " and got away." : "."),
                     Misc.getNegativeHighlightColor());
         }
@@ -172,7 +211,7 @@ public final class ScoutMission {
             }
             sys.setEnteredByPlayer(true);
             ScoutReportIntel.file(sys, ops == null ? null : ops.scoutFleet);
-            Global.getSector().getCampaignUI().addMessage("Scout report filed: " + sys.getBaseName() + ".",
+            com.tdso.supercapitals.campaign.ui.CitadelLog.post("Scout report filed: " + sys.getBaseName() + ".",
                     Misc.getHighlightColor());
         }
     }

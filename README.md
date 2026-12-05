@@ -45,23 +45,34 @@ progress breaks that save.
 - **Siege Drive** ship system: a one-way burn.
 - **Damage control and magazine resupply:** armor and hull patch themselves up to a cap during the fight,
   and the missile launchers slowly rearm.
-- **Wormhole Tech:** heavy battle damage can knock her special systems offline (fighter bays first, the
-  armored Siege Drive rarely), and losing her wrecks many at once. Her crews repair them; complex systems
-  need a dock. Progress: Intel > Fleet log > Citadel Restoration.
+- **Wormhole Tech:** heavy battle damage can damage or knock out her special systems, even mid-fight
+  (fighter bays first, the armored Siege Drive rarely), and losing her wrecks many at once. A damaged
+  system keeps working, weaker, until its repair falls below half. Only her own crews can repair it;
+  complex systems need a dock. Status lines in combat show what's damaged; progress is in Intel > Fleet log
+  > Citadel Restoration. The numbers are in `data/config/settings.json` (`tdso_wormholeTech`).
 - **Scuttle:** press **K** twice within two seconds to arm a 60-second countdown, and once more to stand
   down. The blast covers about a quarter of the battlefield and spares no one, her included. To change the
   key, set `tdso_scuttleKey` (an LWJGL key code) in `data/config/settings.json`.
 
 ### In the campaign
+- **Citadel status panel:** one place for the jump drive, crew duty, repairs and the scout, with lights that
+  show what she can do where she is, and buttons for all her abilities. Jumps tear open a rift like the opening.
 - **Red Line Jump:** charge the drive beside a star for a week, then jump straight to a system 6-10
-  light-years away. Emergency jumps from a partial charge can fall short. She crawls in hyperspace.
-- **Launch Scout:** send her scout wing to survey a nearby system and file a report.
+  light-years away. Emergency jumps from a partial charge can fall short. She crawls in hyperspace, but storms can't
+  push her, and the drive charges inside a storm so she can jump out.
+- **Hyperspace Jump:** jump into hyperspace at the course set on the map. Beyond the drive's range it's a
+  gamble: a failed jump falls short and tears through her systems and the drive itself.
+- **Trade Run:** send a freighter to sell cargo at base price at a friendly market. It can be robbed; hunt down
+  the thieves to get the cargo back.
+- **Launch Scout:** send her scout wing to survey a nearby system and file a report, or to sweep the system
+  you're in, marking salvage and structures and uncovering hidden ones (it runs home if chased).
 - **Crew Duty:** her crews work one job a day. Every duty goes faster with more crew, up to double at full
   berths:
   - **Restoration** of damaged Wormhole Tech. Beside an unclaimed planet, they also work it for upkeep and raw
     materials, at a risk of fatal accidents that rises with the planet's hazard.
   - **Mining** for supplies and ore in an asteroid belt, or beside an unclaimed terran or rocky planet,
-    which also gives up its other resources.
+    which also gives up its other resources. In a belt the crews cut up the biggest asteroids one by one for
+    extra ore and local extras, and sometimes find debris, lost cargo or a weapon.
   - **Fuel skimming** at a gas giant or a star.
   - **Readiness drills.**
   - **Fabrication** of spare fighter airframes.

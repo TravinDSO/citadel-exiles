@@ -47,7 +47,7 @@ public class CriticalAlarm implements EveryFrameScript {
             if (c.getStatus().getHullFraction() >= CLEAR_AT_HULL) {
                 removeLights();
                 done = true;
-                Global.getSector().getCampaignUI().addMessage("The " + c.getShipName()
+                com.tdso.supercapitals.campaign.ui.CitadelLog.post("The " + c.getShipName()
                         + "'s hull is out of the critical range. The alarms go quiet.",
                         Misc.getPositiveHighlightColor());
                 return;

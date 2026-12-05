@@ -191,21 +191,80 @@ log > Citadel Restoration:
 
 ## Wormhole Tech damage (v0.16)
 
-Every Citadel's special systems can be knocked offline, not just the wormhole start's.
+Every Citadel's special systems can be damaged or knocked offline, not just the wormhole start's. All the
+numbers below are defaults: they live in `data/config/settings.json`, block `tdso_wormholeTech`, read by
+`campaign/WormholeTechConfig`.
 
 - **Hullmod:** Wormhole Tech (`tdso_wormhole_damage`, the id kept for saves; it was "Wormhole Damage") is
-  built into all four hulls. It reads the ship's repair record and switches off whatever is offline: bays
-  (fewer fighter bays), Damage Control, Magazine Resupply, missile racks (-100% ammo), nukes (disabled
-  weapons), Siege Drive (held on cooldown). Its tooltip lists what is offline, or "all systems online".
+  built into all four hulls. It reads the ship's repair record and applies each system's strength.
 - **Records:** one `Restoration` per Citadel, in a map under persistent data key `tdso_restorations`, keyed
   by fleet member id. No record, or no unfinished job, means fully online. Older saves: the single record
   under `tdso_restoration` moves into the map on load, and the old perma-mod copy of the hullmod is removed.
-- **Combat tracking** (`SystemDamage.track`, from the hullmod, campaign battles only): for each engagement,
-  the worst hull loss and worst armor loss from the start of it, and the CR she deployed at.
-- **After each battle** (`CitadelLossListener` -> `SystemDamage.afterBattle`):
+- **Only her crews repair it.** Restoration duty in the field, faster at a dock. No credits-for-repairs, and
+  vanilla hull restoration or d-mod removal doesn't touch it (decided in issue #1).
+
+### Partial damage
+
+A damaged system works at a **strength equal to its repair progress**, once that is at least `offlineBelow`
+(0.5). Below that it is offline (strength 0). `Restoration.strength(memberId, id)`.
+
+| System | Damaged (strength s) | Offline |
+|---|---|---|
+| Fighter bay | its wing's replacement rate capped at s | cut from the bay list before battle; mid-battle, rate held at 1% |
+| Damage Control Parties | armor and hull repair rates x s (caps unchanged); weapon/engine repair bonus x s | nothing |
+| Magazine Resupply | share restocked each cycle x s | nothing |
+| Expanded missile racks | missile ammo bonus -100% x (1 - s), set at deployment | -100% |
+| Nuclear torpedo tubes | rearm rate x s | disabled |
+| Siege Drive | burn speed and acceleration bonus x s (braking stays full) | held on cooldown |
+
+Strength is read live in combat, so a system that fails mid-fight weakens at once. Bay count and max missile
+ammo can only be set when the ship is created, so those follow the next battle.
+
+### Bays
+
+The game can only cut fighter bays from the end of the list. So bay labels follow the damage
+(`Restoration.relabelBays`): the least repaired bay is always the highest number, and offline bays are always
+the tail. "Fighter bay 16 offline" is the bay whose wing is grounded. Pre-v0.16 records (numbered from bay 1)
+are relabelled on load. Bay n in combat is `ship.getLaunchBaysCopy().get(n - 1)`.
+
+### Repair order
+
+Crews work one job at a time (`Restoration.pickJob`). Standard order: Damage Control, the fighter bays (lowest
+number first, which is the most repaired, so the bays come back one at a time), Magazine Resupply, then the
+dock-only systems: missile racks, nukes, jump drive, Siege Drive. Docked, dock-only jobs go first; in the field
+they are skipped.
+
+**Repair first** (Crew Duty menu, per Citadel): the player picks one system, or "the fighter bays" as one choice.
+`Restoration.priority` holds the system id, `bay_` for the bays, or null. `pickJob` takes the chosen system first
+whenever it can be worked here; a dock-only choice waits for a dock while the crews work the standard order, and
+the status line says so. The choice is kept until changed and lapses once that system is repaired. The intel
+shows the order and marks the job `[first]`.
+
+### When systems fail
+
+- **Tracking** (`SystemDamage.track`, every frame from the hullmod, campaign battles only, player ships):
+  for each engagement, the worst hull loss and worst armor loss from its start, and the CR she deployed at.
   severity = 0.6 x hull lost + 0.4 x armor lost (fractions of max; engagements in one battle add up, capped
-  at 1). Below 40% CR at deployment it is multiplied by up to 2 (at 0 CR). Below 0.10 nothing breaks.
-  Each online system then breaks with chance (severity - 0.10) x exposure (max 95%):
+  at 1), times up to 2 below 40% CR at deployment (2 at 0 CR). Below 0.10 nothing breaks.
+- **Chance:** p(s) = min(0.95, (s - 0.10) x exposure x acquire), per fully repaired system and per fully
+  repaired bay, for the whole battle.
+- **Mid-battle:** each time severity crosses another 0.05 step, the slice since the last roll is rolled at
+  once with the conditional chance q = (p(s_b) - p(s_a)) / (1 - p(s_a)), so the slices multiply out to
+  p(final severity). Each failure is announced in the combat log and as floating text ("SIEGE DRIVE
+  OFFLINE", "FIGHTER BAY DAMAGED"). A system hit earlier in the battle isn't rolled again. When combat ends
+  between steps, the remainder is rolled; if she left the field before that, it is rolled after the battle.
+- **After the battle** (`CitadelLossListener` -> `SystemDamage.afterBattle`): one campaign message per
+  Citadel listing what failed. `reportBattleOccurred` fires once per player battle, after every engagement
+  including pursuit (`FleetEncounterContext.java:903`, called when the encounter dialog closes), so
+  engagements add up as intended.
+- **Vanilla skills** (`useDmodSkills`): the ship's `DMOD_ACQUIRE_PROB_MOD` (computed from 1, clamped 0..1)
+  multiplies every chance, and `DMOD_AVOID_PROB_MOD` (from 0) is the chance a hit is shrugged off, as vanilla
+  does for d-mods (`FleetEncounterContext` ~1703-1712). Hull Restoration and similar skills protect Wormhole
+  Tech too.
+- **Repair work per hit:** max(0.25, min(1, 0.25 + s x (0.5 + 0.5 x random))) of a full repair, using the
+  severity at that moment. Hitting a system that is already damaged sets its repair back.
+- Rolls are seeded from the member id, the player battle seed and the step, like vanilla d-mods, so the
+  same damage gives the same result.
 
 | System | Exposure | Where repaired | Work days |
 |---|---|---|---|
@@ -216,48 +275,88 @@ Every Citadel's special systems can be knocked offline, not just the wormhole st
 | Nuclear torpedo tubes | 0.10 | dock | 25 |
 | Siege Drive | 0.06 | dock | 30 |
 
-- A hit adds 25% to 100% of a full repair (more for worse fights); hitting a system that is already offline
-  sets its repair back.
 - Rough results with 16 bays online: a hard fight (30% hull, 60% armor lost) costs about 1.5 bays, with an
-  8% chance for Magazine Resupply and 2% for the Siege Drive. A brutal one (50% / 90%) about 2.7 bays.
-- **Losing her** (`CitadelWreck.create` -> `SystemDamage.applyLoss`): each bay 50%, each other system
-  exposure x 2.5 (max 85%: Magazine 62%, racks 50%, Damage Control 30%, nukes 25%, Siege Drive 15%), and
-  always at least one system besides the bays. Each hit adds 60-100% of a full repair.
-- Rolls are seeded from the member id and the player battle seed, like vanilla d-mods, so reloading does
-  not reroll them.
+  8% chance for Magazine Resupply and 2% for the Siege Drive. A brutal one (50% / 90%) about 2.7 bays. With
+  partial damage, a hit leaves the system working when it adds no more than half a repair: about one hit
+  in five at the end of a hard fight (share 0.46-0.67), more often for hits early in a fight, when severity
+  is still low.
+- **Losing her** (`CitadelWreck.create` -> `SystemDamage.applyLoss`): each bay 50% x acquire, each other
+  system exposure x 2.5 x acquire (max 85%: Magazine 62%, racks 50%, Damage Control 30%, nukes 25%, Siege
+  Drive 15%), each hit avoidable by the skills, and always at least one system besides the bays (that one
+  ignores skills). Each hit adds 60-100% of a full repair. Mid-battle hits before she died stay on her record.
 - Autoresolved battles (no combat) can't be measured, so only losing the ship damages systems there.
-- Each Citadel's own crews work her queue each day, with the same field/dock rules and costs as above.
 
-### Open items (v0.16)
+### Combat readouts
+
+When the player pilots a Citadel: one status line per damaged system ("Siege Drive: working at 70%"), one
+for the bays ("2 of 16 offline, 1 damaged"), and Damage Control's progress ("armor 42% / 60%, hull 35% / 50%,
+repairing"; or "slowed: under fire", "at caps", "offline"). The hullmod tooltip lists each damaged system.
+
+### Open items
 
 Tracked in GitHub issue #1 (https://github.com/TravinDSO/citadel-exiles/issues/1).
 
-**Check before release (one play test):**
-1. Wings in broken bays: bays are cut from the end (`getNumFighterBays` -1 per broken bay), so "Fighter bay 3"
-   can be listed while bay 16's wing stops launching. Check whether refit leaves that wing or moves it to cargo.
-2. Battles with several fights: assumed `reportBattleOccurred` fires once per battle, with engagements adding
-   up. If it fires per engagement, each gets its own roll (a little harsher than intended).
-3. Old save conversion: a 0.15 save mid-restoration should keep its progress and drop the old perma-mod.
-4. Balance: about 1.5 bays per hard fight is simulated, not play tested.
+**Check in a play test:**
+1. Wings in cut bays: when a bay is offline at deployment, does refit leave its wing in the variant or move
+   it to cargo?
+2. Old save conversion: a 0.15 save mid-restoration keeps its progress, drops the old perma-mod, and its bays
+   are relabelled to the tail.
+3. Balance, including partial damage and the 50% offline line.
+4. Mid-battle failures: messages, floating text and live effects (a bay failing mid-fight, nukes slowing).
 
-**Gaps:**
-5. Autoresolved battles only damage systems on a loss. Could estimate from the hull she lost.
+**Later:**
+5. Autoresolved battles only damage systems on a loss. Could estimate from the hull she lost
+   (`SystemDamage.applyBattle` is kept for that).
 6. Citadel Restoration only lists Citadels in the fleet; a wreck's damage is invisible until reclaimed.
-7. Systems only break after the battle. Could fail mid-combat at hull thresholds (more dramatic, more work).
-8. Bay jobs are numbered but not tied to a slot. Either disable that exact bay or show "N of 16 bays offline".
-
-**Not built yet:**
-9. Combat readouts: per-system offline lines, and Damage Control progress toward its caps.
-10. Vanilla skills: let the d-mod avoid/acquire stats (`DMOD_AVOID_PROB_MOD`, `DMOD_ACQUIRE_PROB_MOD`) cut
-    Wormhole Tech damage too.
-11. Pay to repair at a dock: credits for an instant fix, like vanilla restore.
-12. Partial damage: a damaged Siege Drive or nuke tube works at reduced strength instead of off.
-13. Move exposure values and damage rates into `settings.json`.
 
 **Release prep:** version 0.16.0 in `mod_info.json`, turn "Unreleased" in the changelog into 0.16.0, update
 the mod description, `packageRelease`.
 
-Suggested order: 1-4 first; then 6 and 9 (most value for the least work); 7 and 12 are bigger design changes.
+## Citadel status panel (v0.16)
+
+`ui/CitadelPanel`, a transient `CampaignUIRenderingListener` + `CampaignInputListener` registered on every game
+load. Drawn with GL quads and `SettingsAPI.createLabel` labels in UI coordinates, above the UI and below tooltips;
+hidden in dialogs, menus, core tabs (map, fleet...), with the UI hidden, or with no Citadel in the fleet.
+- **Rows:** title (ship name); jump drive charge bar, its state or blocker, range, drive damage, emergency
+  jump; six indicator lights; crew duty and the first sentence of its status; Wormhole Tech repairs and the
+  next job; the scout wing; five buttons; the hovered button's hint (or why it can't be used).
+- **Lights** (green = working now, amber = possible here, dark = not here):
+  Charge (`chargeBlocker == null` / in the star band), Skim (gas giant or star band; green on Fuel skimming
+  holding still), Mine (asteroids or a minable planet; "Mine: rock" when a big asteroid is in reach; green while
+  `miningActive`), Survey (`surveyTargetHere`; green on Survey prep holding still), Planet (Restoration planet
+  work, green while `planetMiningActive`), Dock (`RestorationScript.findDock`; green when repairs are pending).
+- **Buttons** JUMP, HYPER, SCOUT, DUTY, PICKET call the abilities themselves (`AbilityPlugin.activate`, PICKET
+  toggles), so every rule and dialog is the ability's own. State refreshes every 250 ms.
+- **Ability bar:** with `tdso_citadelPanel.hideAbilityButtons` (default true) the abilities stay granted but
+  `grantAbilities` takes them off every bar; set it false to get the bar buttons back.
+- **Duty light:** beside "Duty:", green while the current duty can carry on, pulsing red when it can't.
+  Live checks: Mining = `miningActive` and holding still; Fuel skimming = Skim light green and room in the
+  tanks; Survey prep = Survey light green and the target not fully prepared; Restoration = repairs pending and
+  docked, or the Restoration status not halted/paused/needing a dock (with nothing to repair, green only while
+  working a planet); other duties = the duty status has no stop words (halted, nothing to, at its maximum, not
+  enough...). Hovering the duty row shows the full status.
+- **Light hover text:** hovering a light shows what is possible now in its state (in the hint line under the
+  buttons): e.g. Dock green = docked at X, repairs 3x faster on any duty and the dock-only systems can be
+  repaired; amber = docked but nothing to repair; dark = where to go for it.
+- **Updates box** (`ui/CitadelLog`): every campaign message the mod posts goes through `CitadelLog.post`, kept
+  in sector persistent data (`tdso_panel_log`, last 30), and drawn in a box under the panel: the newest update,
+  or with MORE the newest and the 10 before it, newest first, dated, wrapped; under a day old reads "new".
+  They go to the game's message feed instead when the panel is off or there is no Citadel in the fleet (she
+  was lost), and also with `tdso_citadelPanel.alsoInMessageFeed`. Combat messages are unchanged.
+- **Input:** clicks, scrolls and right clicks over the panel are consumed before the game sees them, so they
+  don't move the fleet. Drag the title bar to move it; click it to fold. Position (screen fractions) and fold
+  are in sector persistent data (`tdso_panel_x`, `tdso_panel_y`, `tdso_panel_folded`).
+
+## Rift jumps (v0.16)
+
+`arrival/RiftJump` (EveryFrameScript, campaign time) wraps both jumps' transition, reusing the opening's
+`RiftFxPlugin` (no fire). Direction: from her hyperspace position to the destination's.
+- **Departure:** turn to face the destination (0-2 s, held in place), rift opens 700 ahead (from 1.2 s, 1 s),
+  cubic acceleration into it (2.2-3.8 s), flash, then `doHyperspaceTransition`.
+- **Arrival** (not in hyperspace): rift opens at her arrival point (0.35 s), she is thrown 600 along the jump
+  direction, braking hard (2.5 s, decay 2.6), and it closes (2-4 s). The result message posts on arrival.
+- Costs and rolls (fuel, CR, failure damage) happen when the jump is ordered. Errors fall back to a plain
+  transition; a transition that doesn't finish within 30 s ends the script.
 
 ## Citadel campaign systems (v0.8)
 
@@ -266,6 +365,13 @@ Run by `CitadelCampaignScript` whenever a Citadel is in the player fleet; state 
 
 ### Red Line Jump (`tdso_red_line_jump`)
 - Charge: 7 days, holding still (burn <= 1.5) within 1500 units outside a star's corona. Inside the corona, a pulsar beam or an event horizon it won't charge. Leaving pauses the charge.
+- In hyperspace the drive charges (same 7 days) only while the fleet is in a storming cell of deep hyperspace
+  (`HyperspaceTerrainPlugin.getCellAt(fleet, 0).isStorming()`); no need to hold still. Red Line and Hyperspace
+  Jump can both be made from hyperspace. A collapsed emergency jump from hyperspace simply drops her at the fall-short point.
+- Storms can't push her: while she is in hyperspace the campaign script removes the storm's
+  `HyperStormBoost` scripts from the fleet every frame. The storm's burn penalty still applies. Storm strikes
+  do 40% of their usual CR and hull damage (`STORM_DAMAGE_MULT`): every member's `corona_resistance` stat gets
+  a x0.4 mult while in hyperspace, removed outside it so star coronas hurt as usual.
 - Range: 6 LY at <= 50% of max CR, rising linearly to 10 LY at max CR.
 - Each jump costs 15% CR, plus fuel equal to flying the distance.
 - Emergency jump: from 25% charge, up to 6 LY, costs 25% CR.
@@ -277,11 +383,69 @@ Run by `CitadelCampaignScript` whenever a Citadel is in the player fleet; state 
   - Green: full charge only. Orange: also within emergency range.
   - The API doesn't allow a custom range circle like vanilla's fuel range.
 
+### Hyperspace Jump (`tdso_hyper_jump`)
+- Set a course on the map (any destination: a system, a planet, a point in hyperspace), then use the ability.
+  A dialog shows the destination, distance, range, odds and costs before you commit.
+- Needs a full charge; can start from hyperspace (charge in a storm), coming out at the course point. Costs what a Red Line Jump costs: the whole charge, 15% CR,
+  and fuel for the full distance (charged even if the jump fails).
+- Range is the Red Line range (6-10 LY by CR), times the jump drive's strength.
+- Within range: always works; she comes out within 400 units of the destination's place in hyperspace.
+- Beyond range: chance of success = range / distance. With F = 1 - chance, a failure:
+  - drops her at the edge of range on the line to the destination;
+  - damages round(F x systems) of her Wormhole Tech systems (at least one), chosen at random from the five
+    systems plus each fighter bay counted as one, each by F of a full repair;
+  - always damages the jump drive by F.
+  - Example: a 25% jump that fails hits 75% of her systems by 75%, and the drive by 75%.
+- The **red-line jump drive** is a Wormhole Tech system (`jump_drive`, 30 work-days, dock only). Battle never
+  damages it; only a failed Hyperspace Jump does. Partial strength cuts both jumps' range in proportion;
+  below half it is offline, and neither jump nor charging works until a dock repairs it.
+
+### Trade Run (`tdso_trade_run`)
+- `TradeRun` (state in sector persistent data `tdso_trade_run`), `TradeRunDialog`, `TradeRunIntel` (Fleet log).
+- Dialog: warns of the risk, then the vanilla cargo picker over the player's cargo minus crew, marines and fuel
+  (capacity 1000 units, worth shown live), then a market: not hostile (or player-owned), size 3+, not hidden,
+  within 15 LY, nearest 12, each with the hostile fleets now in its system (red when any).
+- Freighter: one Buffalo (player faction, transponder on, no auto despawn), +2 burn every frame to outrun
+  trouble. GO_TO the market, ORBIT_PASSIVE 1 day, then paid the cargo's base value (`CargoStackAPI
+  .getBaseValuePerUnit`, no tariffs) and the goods go to the market's open market; then GO_TO the player,
+  despawned on arrival, 2-day turnaround.
+- Attacked (`FreighterListener.reportBattleOccurred`): if its side won, it keeps the cargo. If not, the primary
+  winner takes it: thief marked important for 60 days, Intel points at it, the empty freighter (if alive)
+  heads home. Destroyed: 20 days and 40 supplies for a new one.
+- Recovery (`RecoveryListener`, transient campaign listener): a battle the player's side wins with the thief
+  in it puts the stolen cargo back in the player's holds. The thief dying elsewhere, or 60 days, loses it.
+- Panel: TRADE button, and a freighter line (destination, selling, returning, cooldown, or stolen in red).
+
 ### Launch Scout (`tdso_launch_scout`)
 - One wing (Wolf + Kite, player faction) flies to the current system or one within 10 LY.
 - It surveys for 2 days: preliminary survey of every planet, and the system marked as visited.
 - It files a Scout Report intel (settlements, hostile and other fleets, salvage, asteroid sites, bodies), kept 120 days, then flies home.
 - Turnaround: 3 days. Lost wing: 25 supplies and a 20-day rebuild.
+- Recall: while the wing is out and not already heading home, the scout button (RECALL on the panel) calls it
+  back: it drops its assignments and flies straight to the Citadel. A sweep files what it found so far; an
+  unfinished survey of another system files nothing.
+- **Sweeping the current system (`ScoutSweep`).** Instead of orbiting the star, the wing flies a loop of up to 14
+  route points, nearest first: hunches (each still-hidden object, 40% per pass, a point within 300 of it),
+  objects of interest not yet reported, and 5 open-space points 2000 units out to the system's edge. Points within
+  1500 (plus radius) of a hostile fleet or hostile market are dropped, at planning and again whenever a hostile
+  moves near the next point.
+- Sight 1600 for objects already on the map; 900 for hidden ones, which get one roll per pass: 50%, or 25% for
+  rare finds (coronal tap, cryosleeper, caches). Hidden = waiting to be discovered (`isDiscoverable`), or a sensor-profile object not currently visible to the
+  player (`hasSensorProfile && !isVisibleToPlayerFleet`: most derelicts, debris and caches). Uncovering calls the
+  game's `DiscoverEntityPlugin` (the usual "Discovered" message and XP) for the first kind, and for both clears the
+  sensor profile so the object stays on the map from anywhere, as discovered objects do. Marked finds that were in
+  sight already get the same. Objects are reported once ever (`tdso_scout_known` in sector persistent data).
+- Reported: salvage (`salvageable` tag; derelict ships, stations, probes, caches), debris fields, cargo pods,
+  objectives (relay/buoy/array, with owner), gates, coronal taps, cryosleepers, warning beacons, jump points,
+  hostile colonies, planets that are unsurveyed / minable / gas giants. Never asteroids.
+- Marked on the map (`Misc.makeImportant`, reason `tdso_scout`, 90 days or until the fleet comes within 400):
+  salvage, debris, cargo pods, gates, coronal taps, cryosleepers, unclaimed objectives.
+- Hostile fleets and stations in sight are uncovered (+5000 detected range for 0.25 days, refreshed while seen)
+  and reported, never approached.
+- Chased (a hostile fleet targeting the wing, or within 500 beyond both radii): the wing drops the sweep and runs
+  straight back to the Citadel at +3 burn. The pass ends there.
+- End of a pass: the usual preliminary survey and Scout Report, plus a summary in the Updates box (finds,
+  hazards: pulsar beam, event horizon, magnetic field, warning beacon) and whether another pass may find more.
 
 ### Mining Run (`tdso_mining_run`) — retired in v0.9
 - Replaced by the Mining crew duty. The abilities.csv row stays so older saves load; the campaign
@@ -299,11 +463,31 @@ yard work at a dock is unaffected. Duties needing a place also need the fleet to
 | Restoration (default, was "Repairs") | anywhere | per Restoration | the wormhole-damage queue away from a dock |
 | Restoration + planet work | holding beside a planet with no colony or owner (condition-only market, radius + 400), >= 20 heavy machinery | 0.25 heavy machinery/day; crew lost to accidents | Restoration as normal, plus supplies = upkeep x 1.00 (no surplus, repairs not covered; v0.13), plus raw materials per day by resource tier (1st..5th): ore 1-5, rare ore 0.4-2, volatiles / organics / food (farmland) 0.5-2; capped by cargo space; weekly message |
 | Mining | asteroid belt/field/ring, or beside an unclaimed terran/rocky/barren planet (radius + survey range); >= 20 heavy machinery | 0.25 heavy machinery/day; planetside accidents as for Restoration planet work | upkeep x 1.1, plus ore: 60 ore + 3 rare ore/day from asteroids, or 30 ore/day from a planet plus 120 credits' worth per tier of each resource condition (ore, rare ore, volatiles, organics, food; units = credits / base price), as cargo space allows. Refining: 120 ore + 20 rare ore smelted/day (2:1), up to 30 supplies (2 metals each) or 12 heavy machinery (2 metals + 0.25 rare metal) a day. One belt day = 15 supplies after refining, about 4 days of Citadel upkeep. Upkeep = ships' monthly maintenance / 30 + personnel + over-capacity costs. Since v0.13 supplies spent on repairs and CR recovery are not covered (before, they were, for extra heavy machinery) |
-| Fuel skimming | gas giant (within 500 of surface) or the star's charge band | — | 15 fuel/day (gas giant), 8/day (star), up to tank room |
+| Fuel skimming | gas or ice giant (within 800 of surface) or a star's charge band | — | richest source in reach (`CitadelOps.skimSourceHere`), x crew output, up to tank room: gas giant 30/day, ice giant 20; stars by type (`skimRate`): brown dwarf 8, red dwarf 10, orange 14, yellow 16, white 20, red giant 20, blue giant 24, blue supergiant 28, neutron 32, nebula 6, black hole 0 (doubled in v0.16) |
 | Readiness drills | anywhere | 4 supplies/day | +2% CR/day up to max (longer jump range) |
 | Fabrication | anywhere | 3 supplies + 1 heavy machinery per pack, pro-rata | 1 spare airframe pack per 3 days, max 10 |
-| Survey prep | beside a planet needing a full survey (radius + 400) | — | three stages in order, each cutting that cost by up to 50% (never below the game's 5 / crew 10): heavy machinery (5 days), supplies (7 days), crew (9 days); 21 days total at full readiness; progress kept per planet. Since v0.13 no mining meanwhile: the fleet pays upkeep while it waits (before, it cut costs to the minimum and mined to break even) |
-| Refining (supplies / heavy machinery) — v0.14 | anywhere, >= 20 heavy machinery | 0.25 heavy machinery/day while working | smelts up to 120 ore/day (2 ore -> 1 metal) and 20 rare ore/day (2 -> 1 rare metal), then makes up to 30 supplies/day (2 metals each) or 12 heavy machinery/day (2 metals + 0.25 rare metal each). Uses any ore/metals in the holds, mined or bought. Follows vanilla's Refining -> Heavy Industry chain; the labor adds value: 4 ore (~40 cr) -> 1 supply (~100 cr), 4 ore + 0.5 rare ore (~65 cr) -> 1 heavy machinery (~150 cr). Two menu entries, one per product |
+| Survey prep | beside a planet needing a full survey (radius + 400) | — | three stages in order, each cutting that cost by up to 50% (never below the game's 5 / crew 10): heavy machinery (5 days), supplies (7 days), crew (9 days); 21 days total at full readiness; progress kept per planet. The panel's duty section shows three bars (machinery, supplies, crew) whenever there's a survey target and the duty is Survey prep or its prep has begun: each bar's length is 1 - 0.5 x that stage's progress, so it lands exactly on the 50% tick when the stage is done; the number beside it is the game's real current cost (rounded to tens by the game, so it moves in steps and can end a little under or over half). The stage being worked has a soft pulsing orange border; a finished stage a solid green one. Since v0.13 no mining meanwhile: the fleet pays upkeep while it waits (before, it cut costs to the minimum and mined to break even) |
+| Refining (supplies / heavy machinery) — v0.14 | anywhere, >= 20 heavy machinery | 0.25 heavy machinery/day while working | smelts up to 120 ore/day (2 ore -> 1 metal) and 20 rare ore/day (2 -> 1 rare metal), then makes up to 30 supplies/day (2 metals each) or 12 heavy machinery/day (2 metals + 0.25 rare metal each). Uses any ore/metals in the holds, mined or bought. Holding still at an ore site (belt/field/ring or minable planet), the crews also dig the site's ore and rare ore themselves (Mining's daily ore amounts, times crew output; no supplies or other goods; planetside accidents apply) and smelt it the same day. Never targets big asteroids (Mining only). Lights the panel's mine light. Follows vanilla's Refining -> Heavy Industry chain; the labor adds value: 4 ore (~40 cr) -> 1 supply (~100 cr), 4 ore + 0.5 rare ore (~65 cr) -> 1 heavy machinery (~150 cr). Two menu entries, one per product |
+
+- **Asteroid mining** (`AsteroidMining`, Mining duty in a belt or field; rings have no asteroid entities):
+  - Target: the biggest asteroid (`LocationAPI.getAsteroids()`, by radius) whose edge is within 500 of the
+    fleet's edge. Kept in `CitadelOps.rockTargetId`; dropped if it drifts past 1000 (belt orbits carry rocks off).
+  - Work: 0.75 + radius / 10 days, clamped 1-4, at crew output per day (`rockProgress`).
+  - Daily yield, times crew output: 1.5x belt ore and rare ore (90 + 4.5; was 3x before v0.16), plus the nearest planet or moon within
+    1500 of the rock, scaled by closeness (1 - gap / 1500): ice/frozen/cryovolcanic 8 volatiles, gas giant 5
+    volatiles, lava/volcanic 6 rare ore, toxic/irradiated 3 rare ore + 3 volatiles, terran/jungle/water/arid/
+    desert/tundra 6 organics, barren/rocky 30 ore + 2 rare ore. Plus the star: neutron/black hole 8 rare ore,
+    blue/white 4 rare ore, red giant 30 ore, red/brown dwarf 4 volatiles, nebula 3 volatiles, yellow/orange
+    2 organics. Everything above is then multiplied by the size factor radius / 12, clamped 0.5-2 (`sizeMult`),
+    so a big rock is both longer and richer per day; after that, ore and rare ore never drop below 1.25x belt
+    work (75 + 3.75, `MIN_ORE_MULT`), so even the smallest rock beats the belt. Supplies are unchanged (upkeep x 1.1).
+  - Done: `removeEntity` takes the rock off the map for good (asteroids are saved with the location), a dust
+    burst plays, and the crews take the next biggest rock in reach, else ordinary belt mining.
+  - Finds: 1% a day of rock work. Debris 40% (20-50 metals, 3-10 heavy machinery), jettisoned cargo 40%
+    (10-40 of supplies, fuel, food, domestic goods, luxury goods, hand weapons or drugs), a weapon 20% (1-2 of a
+    tier 0-2 vanilla weapon, no restricted/no_drop/system ones).
+  - Marker: every 0.6 s a faint amber hit-glow (radius x 4 + 30, brightness 0.18) on the rock, and a spark
+    drifting off its edge every 0.2-0.5 s, only while mining is active and the player is in that system.
 
 - **Spare airframes:** vanilla replaces fighters free after battle, so airframes are a combat boost
   instead. While any are racked, the Citadel's fighter refit time is x0.65 and the replacement rate

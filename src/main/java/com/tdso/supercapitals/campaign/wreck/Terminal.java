@@ -68,7 +68,7 @@ public final class Terminal {
         ops.terminal = false;
         ops.systemsOnlineDays = 0f;
         ops.dutyStatus = "";
-        Global.getSector().getCampaignUI().addMessage("The " + c.getShipName() + "'s systems are back online. "
+        com.tdso.supercapitals.campaign.ui.CitadelLog.post("The " + c.getShipName() + "'s systems are back online. "
                 + "Jump drive, bays and work crews are available again; she is no longer running dark.",
                 Misc.getPositiveHighlightColor());
         Global.getLogger(Terminal.class).info("tdso: Citadel systems back online");

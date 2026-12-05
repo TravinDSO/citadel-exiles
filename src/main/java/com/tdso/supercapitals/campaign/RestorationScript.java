@@ -110,6 +110,7 @@ public class RestorationScript implements EveryFrameScript {
         job.progress += rate;
         r.status = (docked ? "Repairs at " + dock.getName() + ": " : "Repairs in the field: ")
                 + job.name + ", " + Math.round(job.fraction() * 100f) + "% (crew output " + Math.round(crew * 100f) + "%)";
+        if (r.priorityWaitsForDock(docked)) r.status += ". " + r.priorityName() + " (repair first) needs a dock";
 
         if (job.progress >= job.workDays) {
             job.done = true;
@@ -148,6 +149,6 @@ public class RestorationScript implements EveryFrameScript {
     }
 
     private static void message(String text, Color color) {
-        Global.getSector().getCampaignUI().addMessage(text, color);
+        com.tdso.supercapitals.campaign.ui.CitadelLog.post(text, color);
     }
 }

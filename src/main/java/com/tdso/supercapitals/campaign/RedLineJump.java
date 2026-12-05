@@ -56,8 +56,7 @@ public final class RedLineJump {
         }
         LOG.info("tdso: red-line jump to " + target.getName() + (emergency ? " (emergency, fail chance "
                 + failChance + ")" : "") + (failed ? " FAILED" : " ok"));
-        Global.getSector().doHyperspaceTransition(fleet, fleet, new JumpPointAPI.JumpDestination(dest, target.getName()));
-        Global.getSector().getCampaignUI().addMessage(result,
+        com.tdso.supercapitals.campaign.arrival.RiftJump.start(fleet, dest, target.getName(), result,
                 failed ? Misc.getNegativeHighlightColor() : Misc.getPositiveHighlightColor());
         return result;
     }

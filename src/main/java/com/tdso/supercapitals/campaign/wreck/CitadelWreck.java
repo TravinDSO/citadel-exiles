@@ -133,7 +133,7 @@ public class CitadelWreck {
 
         if (!w.respawnPending) {
             int boats = addLifeboats(fleet, w.survivors);
-            Global.getSector().getCampaignUI().addMessage("The " + lost.getShipName() + " is lost. " + boats
+            com.tdso.supercapitals.campaign.ui.CitadelLog.post("The " + lost.getShipName() + " is lost. " + boats
                     + " lifeboats carrying " + w.survivors + " crew escaped and joined the fleet. Her wreck remains "
                     + "where she fell: return with supplies and heavy machinery to reclaim her.",
                     Misc.getNegativeHighlightColor());

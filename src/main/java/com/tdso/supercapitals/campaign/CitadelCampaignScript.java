@@ -33,12 +33,14 @@ public class CitadelCampaignScript implements EveryFrameScript {
         float days = Global.getSector().getClock().convertToDays(amount);
 
         ScoutMission.track(ops, days);
+        TradeRun.get().advance(days);
         if (CitadelOps.findCitadel(fleet) == null) return;
 
         if (!ops.briefingShown && Restoration.isWormholeStart()) maybeShowBriefing(ops, amount);
 
         // Rebooted from her wreck: limping, dark, nothing else works until her systems are back online.
         if (ops.terminal) {
+            stormShelter(fleet, false);
             com.tdso.supercapitals.campaign.wreck.Terminal.advance(fleet, ops, days);
             dayAccumulator += days;
             if (dayAccumulator >= 1f) {
@@ -52,7 +54,10 @@ public class CitadelCampaignScript implements EveryFrameScript {
         if (fleet.isInHyperspace()) {
             fleet.getStats().addTemporaryModMult(0.1f, "tdso_hyper_crawl", "Citadel: hyperspace drag",
                     CitadelOps.HYPER_BURN_MULT, fleet.getStats().getFleetwideMaxBurnMod());
+            // Too massive for storm currents: storm strikes still land, but never throw her off course.
+            fleet.removeScriptsOfClass(com.fs.starfarer.api.impl.campaign.terrain.HyperStormBoost.class);
         }
+        stormShelter(fleet, fleet.isInHyperspace());
 
         if (!ops.isCharged() && CitadelOps.chargeBlocker(fleet) == null) {
             ops.jumpCharge = Math.min(CitadelOps.CHARGE_DAYS, ops.jumpCharge + days);
@@ -60,12 +65,12 @@ public class CitadelCampaignScript implements EveryFrameScript {
             if (quarter >= 1 && quarter <= 3 && quarter > ops.chargeQuarterAnnounced) {
                 ops.chargeQuarterAnnounced = quarter;
                 String extra = quarter == 1 ? " Emergency jumps are possible, with a high chance of falling short." : "";
-                Global.getSector().getCampaignUI().addMessage("Jump drive " + (quarter * 25) + "% charged." + extra,
+                com.tdso.supercapitals.campaign.ui.CitadelLog.post("Jump drive " + (quarter * 25) + "% charged." + extra,
                         Misc.getHighlightColor());
             }
             if (ops.isCharged() && !ops.chargeAnnounced) {
                 ops.chargeAnnounced = true;
-                Global.getSector().getCampaignUI().addMessage(
+                com.tdso.supercapitals.campaign.ui.CitadelLog.post(
                         "Jump drive charged. The Citadel can jump to any system within the red line.",
                         Misc.getPositiveHighlightColor());
             }
@@ -73,6 +78,7 @@ public class CitadelCampaignScript implements EveryFrameScript {
 
         CrewDuties.applyCrewCut(fleet, ops);
         CrewDuties.mineContinuously(fleet, ops, days);
+        AsteroidMining.advance(fleet, ops, amount);
 
         if (picketWorking(fleet)) {
             fleet.getStats().addTemporaryModPercent(0.1f, "tdso_picket", "Citadel picket screen",
@@ -85,6 +91,22 @@ public class CitadelCampaignScript implements EveryFrameScript {
         daily(fleet, ops);
     }
 
+    private static final String STORM_SHELTER_ID = "tdso_storm_shelter";
+
+    /**
+     * In hyperspace her field shelters the fleet: storm strikes do STORM_DAMAGE_MULT of their damage, through
+     * the same resistance stat the game's storm, corona and pulsar damage read. Removed outside hyperspace,
+     * so star coronas hurt as usual.
+     */
+    private void stormShelter(CampaignFleetAPI fleet, boolean on) {
+        for (com.fs.starfarer.api.fleet.FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            com.fs.starfarer.api.combat.MutableStat s = m.getStats().getDynamic()
+                    .getStat(com.fs.starfarer.api.impl.campaign.ids.Stats.CORONA_EFFECT_MULT);
+            if (on) s.modifyMult(STORM_SHELTER_ID, CitadelOps.STORM_DAMAGE_MULT, "Citadel storm shelter");
+            else s.unmodify(STORM_SHELTER_ID);
+        }
+    }
+
     private void daily(CampaignFleetAPI fleet, CitadelOps ops) {
         grantAbilities(false);
         RedLineIntel.ensure();
@@ -92,14 +114,14 @@ public class CitadelCampaignScript implements EveryFrameScript {
         picketUpkeep(fleet);
     }
 
-    /** Share of the air group available for picket duty: online bays out of all bays. */
+    /** Share of the air group available for picket duty: bays' output (damaged bays count for their strength). */
     public static float picketStrength(CampaignFleetAPI fleet) {
         com.fs.starfarer.api.fleet.FleetMemberAPI c = CitadelOps.findCitadel(fleet);
         if (c == null) return 0f;
         int bays = Math.max(1, c.getHullSpec().getFighterBays());
         Restoration r = Restoration.forMember(c.getId());
-        int offline = r == null ? 0 : r.offlineBays();
-        return Math.max(0f, (bays - offline) / (float) bays);
+        float working = r == null ? bays : r.effectiveBays(bays);
+        return Math.max(0f, working / bays);
     }
 
     public static boolean picketWorking(CampaignFleetAPI fleet) {
@@ -115,7 +137,7 @@ public class CitadelCampaignScript implements EveryFrameScript {
         if (cargo.getSupplies() < CitadelOps.PICKET_SUPPLIES_PER_DAY) {
             AbilityPlugin picket = fleet.getAbility(CitadelOps.ABILITY_PICKET);
             if (picket != null) picket.deactivate();
-            Global.getSector().getCampaignUI().addMessage("Picket screen recalled: no supplies.",
+            com.tdso.supercapitals.campaign.ui.CitadelLog.post("Picket screen recalled: no supplies.",
                     Misc.getNegativeHighlightColor());
             return;
         }
@@ -166,7 +188,7 @@ public class CitadelCampaignScript implements EveryFrameScript {
     public static void grantAbilities(boolean placeAlways) {
         if (!CitadelOps.playerHasCitadel()) return;
         String[] ids = {CitadelOps.ABILITY_JUMP, CitadelOps.ABILITY_SCOUT, CitadelOps.ABILITY_DUTY,
-                CitadelOps.ABILITY_PICKET};
+                CitadelOps.ABILITY_PICKET, CitadelOps.ABILITY_HYPER_JUMP, CitadelOps.ABILITY_TRADE};
         boolean added = false;
         for (String id : ids) {
             if (!Global.getSector().getCharacterData().getAbilities().contains(id)) {
@@ -177,7 +199,8 @@ public class CitadelCampaignScript implements EveryFrameScript {
         retireMiningToggle();
         if (!added && !placeAlways) return;
         try {
-            placeOnBars(ids);
+            if (com.tdso.supercapitals.campaign.ui.CitadelPanel.hidesAbilityButtons()) clearFromBars(ids);
+            else placeOnBars(ids);
         } catch (Throwable t) {
             Global.getLogger(CitadelCampaignScript.class).warn("tdso: could not place abilities on the bar", t);
         }
@@ -205,6 +228,24 @@ public class CitadelCampaignScript implements EveryFrameScript {
         }
         Global.getSector().getCharacterData().removeAbility(old);
         Global.getLogger(CitadelCampaignScript.class).info("tdso: retired the Mining Run toggle (now a Crew Duty)");
+    }
+
+    /** The Citadel status panel carries these buttons: take them off the ability bars. */
+    private static void clearFromBars(String[] ids) {
+        java.util.Set<String> mine = new java.util.HashSet<>(java.util.Arrays.asList(ids));
+        PersistentUIDataAPI.AbilitySlotsAPI bars = Global.getSector().getUIData().getAbilitySlotsAPI();
+        int original = bars.getCurrBarIndex();
+        try {
+            for (int b = 0; b < ABILITY_BARS; b++) {
+                bars.setCurrBarIndex(b);
+                for (PersistentUIDataAPI.AbilitySlotAPI slot : bars.getCurrSlotsCopy()) {
+                    if (mine.contains(slot.getAbilityId())) slot.setAbilityId(null);
+                    if (mine.contains(slot.getInHyperAbilityId())) slot.setInHyperAbilityId(null);
+                }
+            }
+        } finally {
+            bars.setCurrBarIndex(original);
+        }
     }
 
     private static boolean isEmpty(String s) {

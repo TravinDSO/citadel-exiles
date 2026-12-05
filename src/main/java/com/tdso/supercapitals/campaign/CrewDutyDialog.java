@@ -18,6 +18,10 @@ import java.util.Map;
 public class CrewDutyDialog implements InteractionDialogPlugin {
 
     private static final String CLOSE = "tdso_close";
+    private static final String PRIORITY = "tdso_priority";
+    private static final String BACK = "tdso_back";
+    /** Option data for a priority choice: PRIORITY_SET + memberId + "|" + choice (empty for the standard order). */
+    private static final String PRIORITY_SET = "tdso_priority_set:";
     private InteractionDialogAPI dialog;
 
     public void init(InteractionDialogAPI dialog) {
@@ -52,7 +56,60 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
                         Global.getSector().getPlayerFleet(), duty).addTo(tooltip, hadOtherText ? 10f : 0f));
             }
         }
+        if (!damagedCitadels(fleet).isEmpty()) {
+            opts.addOption("Repair first - " + priorityLabel(fleet), PRIORITY);
+            opts.setTooltip(PRIORITY, "Choose which Wormhole Tech system the crews repair first. Otherwise they "
+                    + "follow the standard order: Damage Control, the fighter bays, Magazine Resupply, then the "
+                    + "dock-only systems. A dock-only system can only be worked at a dock; until then the crews "
+                    + "carry on with the rest.");
+        }
         opts.addOption("Leave it as it is", CLOSE);
+        opts.setShortcut(CLOSE, org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
+    }
+
+    /** Citadels in the fleet with repairs still to do. */
+    private static java.util.List<com.fs.starfarer.api.fleet.FleetMemberAPI> damagedCitadels(CampaignFleetAPI fleet) {
+        java.util.List<com.fs.starfarer.api.fleet.FleetMemberAPI> out = new java.util.ArrayList<>();
+        if (fleet == null) return out;
+        for (com.fs.starfarer.api.fleet.FleetMemberAPI m : fleet.getFleetData().getMembersListCopy()) {
+            Restoration r = CitadelOps.isCitadel(m) ? Restoration.forMember(m.getId()) : null;
+            if (r != null && r.offlineCount() > 0) out.add(m);
+        }
+        return out;
+    }
+
+    private static String priorityLabel(CampaignFleetAPI fleet) {
+        java.util.List<com.fs.starfarer.api.fleet.FleetMemberAPI> ships = damagedCitadels(fleet);
+        StringBuilder sb = new StringBuilder();
+        for (com.fs.starfarer.api.fleet.FleetMemberAPI m : ships) {
+            String first = Restoration.forMember(m.getId()).priorityName();
+            if (sb.length() > 0) sb.append("; ");
+            if (ships.size() > 1) sb.append(m.getShipName()).append(": ");
+            sb.append(first == null ? "standard order" : first);
+        }
+        return sb.toString();
+    }
+
+    private void showPriority() {
+        CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+        TextPanelAPI text = dialog.getTextPanel();
+        OptionPanelAPI opts = dialog.getOptionPanel();
+        opts.clearOptions();
+        text.addPara("Which system should the crews repair first? They stay on it until it is fully repaired, "
+                + "then go back to the standard order. A dock-only system waits for a dock; the crews work the "
+                + "rest meanwhile.");
+        java.util.List<com.fs.starfarer.api.fleet.FleetMemberAPI> ships = damagedCitadels(fleet);
+        for (com.fs.starfarer.api.fleet.FleetMemberAPI m : ships) {
+            Restoration r = Restoration.forMember(m.getId());
+            String prefix = ships.size() > 1 ? m.getShipName() + ": " : "";
+            String standard = PRIORITY_SET + m.getId() + "|";
+            opts.addOption(prefix + "Standard order" + (r.priorityName() == null ? " (current)" : ""), standard);
+            for (String[] c : r.priorityChoices()) {
+                boolean current = c[0].equals(r.priority) && r.priorityName() != null;
+                opts.addOption(prefix + c[1] + (current ? " (current)" : ""), PRIORITY_SET + m.getId() + "|" + c[0]);
+            }
+        }
+        opts.addOption("Back", BACK);
         opts.setShortcut(CLOSE, org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
     }
 
@@ -74,16 +131,22 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
             PlanetAPI planet = rocks == null ? PlanetMining.miningPlanetHere(fleet) : null;
             if (rocks == null && planet == null) return "needs asteroids or a terran or rocky planet";
             String where = planet == null ? rocks : planet.getName();
+            com.fs.starfarer.api.campaign.SectorEntityToken rock = planet == null ? AsteroidMining.biggestInReach(fleet) : null;
+            if (rock != null) {
+                return String.format("possible here (big asteroid in reach%s: %.1f supplies and %s a day)",
+                        AsteroidMining.sourceNote(rock), CitadelOps.miningYieldPerDay(fleet),
+                        PlanetMining.describe(PlanetMining.scaled(AsteroidMining.rockYield(rock), CitadelOps.crewFactor(fleet))));
+            }
             String risk = planet == null ? "" : String.format("; accident risk %d%% a day",
                     Math.round(PlanetMining.accidentChance(PlanetMining.hazard(planet)) * 100f));
             return String.format("possible here (%s, %.1f supplies and %s a day%s)", where,
                     CitadelOps.miningYieldPerDay(fleet), PlanetMining.describe(PlanetMining.miningYield(planet)), risk);
         }
         if (CitadelOps.DUTY_SKIMMING.equals(d)) {
-            PlanetAPI g = CitadelOps.gasGiantHere(fleet);
-            if (g != null) return "possible here (" + g.getName() + ", " + (int) CitadelOps.SKIM_GAS_GIANT_PER_DAY + " fuel a day)";
-            if (CitadelOps.inStarBand(fleet)) return "possible here (the star, " + (int) CitadelOps.SKIM_STAR_PER_DAY + " fuel a day)";
-            return "needs a gas giant or a star";
+            CitadelOps.SkimSource s = CitadelOps.skimSourceHere(fleet);
+            if (s != null) return "possible here (" + s.name + ", " + Math.round(s.rate * CitadelOps.crewFactor(fleet))
+                    + " fuel a day)";
+            return "needs a gas or ice giant, or a star";
         }
         if (CitadelOps.DUTY_DRILLS.equals(d)) {
             return "+" + Math.round(CitadelOps.DRILL_CR_PER_DAY * 100f) + "% CR a day for "
@@ -120,7 +183,13 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
         }
         if (CitadelOps.DUTY_MINING.equals(d)) {
             return "Hold position inside an asteroid belt, field or ring, or beside a terran or rocky planet nobody "
-                    + "has settled or claimed. The crews mine enough supplies to "
+                    + "has settled or claimed. In a belt or field the crews first go for the biggest asteroid within "
+                    + "reach: it yields " + (int) AsteroidMining.YIELD_MULT + " times the ore and rare ore, plus "
+                    + "volatiles, organics or rare ore depending on the nearest planet or moon and the star, and a bigger "
+                    + "rock gives more a day (from half to double). A rock takes "
+                    + (int) AsteroidMining.MIN_DAYS + "-" + (int) AsteroidMining.MAX_DAYS + " days, then it's gone and the "
+                    + "crews move to the next one; with none in reach they mine the belt as usual. Now and then "
+                    + "something turns up on a rock: debris, lost cargo, a weapon. The crews mine enough supplies to "
                     + "cover the fleet's daily upkeep plus " + Math.round(CitadelOps.MINING_SURPLUS * 100f)
                     + "%, and cut ore: " + (int) CitadelOps.MINING_BELT_ORE_PER_DAY + " ore and "
                     + (int) CitadelOps.MINING_BELT_RARE_ORE_PER_DAY + " rare ore a day from asteroids, or "
@@ -132,9 +201,12 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
                     + " heavy machinery as tools.";
         }
         if (CitadelOps.DUTY_SKIMMING.equals(d)) {
-            return "Hold position near a gas giant (" + (int) CitadelOps.SKIM_GAS_GIANT_PER_DAY + " fuel a day) or "
-                    + "just outside a star's corona (" + (int) CitadelOps.SKIM_STAR_PER_DAY + " fuel a day). Beside a "
-                    + "star you can skim while the jump drive charges.";
+            return "Hold position within " + (int) CitadelOps.SKIM_GAS_GIANT_RANGE + " of a gas giant's surface ("
+                    + (int) CitadelOps.SKIM_GAS_GIANT_PER_DAY + " fuel a day) or an ice giant's ("
+                    + (int) CitadelOps.SKIM_ICE_GIANT_PER_DAY + "), or just outside a star's corona. Stars give fuel by "
+                    + "type: brown dwarf 8, red dwarf 10, orange 14, yellow 16, white and red giant 20, blue giant 24, blue "
+                    + "supergiant 28, neutron star 32; a black hole gives none. The richest source in reach is used, at "
+                    + "crew output. Beside a star you can skim while the jump drive charges.";
         }
         if (CitadelOps.DUTY_DRILLS.equals(d)) {
             return "Anywhere. Raises the Citadel's combat readiness " + Math.round(CitadelOps.DRILL_CR_PER_DAY * 100f)
@@ -167,6 +239,32 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
     public void optionSelected(String optionText, Object optionData) {
         if (CLOSE.equals(optionData) || !(optionData instanceof String)) {
             dialog.dismiss();
+            return;
+        }
+        if (BACK.equals(optionData)) {
+            show();
+            return;
+        }
+        if (PRIORITY.equals(optionData)) {
+            showPriority();
+            return;
+        }
+        if (((String) optionData).startsWith(PRIORITY_SET)) {
+            String rest = ((String) optionData).substring(PRIORITY_SET.length());
+            int bar = rest.indexOf('|');
+            Restoration r = Restoration.forMember(rest.substring(0, bar));
+            String choice = rest.substring(bar + 1);
+            if (r != null) {
+                r.priority = choice.isEmpty() ? null : choice;
+                String name = r.priorityName();
+                Global.getLogger(CrewDutyDialog.class).info("tdso: repair priority on " + r.shipName + " set to "
+                        + (r.priority == null ? "standard" : r.priority));
+                dialog.getTextPanel().addPara("The " + r.shipName + "'s crews will repair %s.", Misc.getHighlightColor(),
+                        name == null ? "in the standard order" : name + " first");
+            }
+            dialog.getOptionPanel().clearOptions();
+            dialog.getOptionPanel().addOption("Close", CLOSE);
+            dialog.getOptionPanel().setShortcut(CLOSE, org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
             return;
         }
         CitadelOps ops = CitadelOps.get();

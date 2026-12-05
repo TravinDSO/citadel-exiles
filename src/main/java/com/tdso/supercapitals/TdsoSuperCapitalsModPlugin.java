@@ -14,6 +14,11 @@ public class TdsoSuperCapitalsModPlugin extends BaseModPlugin {
     private static final Logger LOG = Global.getLogger(TdsoSuperCapitalsModPlugin.class);
 
     @Override
+    public void onApplicationLoad() {
+        com.tdso.supercapitals.campaign.WormholeTechConfig.reload();
+    }
+
+    @Override
     public void onGameLoad(boolean newGame) {
         Restoration.migrate();
         com.tdso.supercapitals.campaign.SystemDamage.clear();
@@ -26,10 +31,15 @@ public class TdsoSuperCapitalsModPlugin extends BaseModPlugin {
         }
         // Citadel loss: watch battles, open the wreck's own dialog, replace the respawn if the fleet died with her.
         Global.getSector().addTransientListener(new com.tdso.supercapitals.campaign.wreck.CitadelLossListener());
+        // The Citadel status panel (on-screen display and its buttons).
+        com.tdso.supercapitals.campaign.ui.CitadelPanel.register();
+        // Trade run: beating the thief that robbed the freighter gets the cargo back.
+        Global.getSector().addTransientListener(new com.tdso.supercapitals.campaign.TradeRun.RecoveryListener());
         Global.getSector().unregisterPlugin(com.tdso.supercapitals.campaign.wreck.TdsoCampaignPlugin.ID);
         Global.getSector().registerPlugin(new com.tdso.supercapitals.campaign.wreck.TdsoCampaignPlugin());
         tagCitadels();
         stripOldPermaMod();
+        refreshRepairRecords();
 
         if (CitadelOps.playerHasCitadel()) {
             CitadelCampaignScript.grantAbilities(true);
@@ -59,6 +69,19 @@ public class TdsoSuperCapitalsModPlugin extends BaseModPlugin {
             }
         } catch (Throwable t) {
             LOG.warn("tdso_supercapitals: could not update the Wormhole Tech mod on older saves", t);
+        }
+    }
+
+    /** Fills in each record's bay count from her hull, then relabels bays so offline ones are the last bays. */
+    private static void refreshRepairRecords() {
+        try {
+            for (com.fs.starfarer.api.fleet.FleetMemberAPI m
+                    : Global.getSector().getPlayerFleet().getFleetData().getMembersListCopy()) {
+                if (CitadelOps.isCitadel(m) && Restoration.registry().containsKey(m.getId())) Restoration.getOrCreate(m);
+            }
+            Restoration.normalizeAll();
+        } catch (Throwable t) {
+            LOG.warn("tdso_supercapitals: could not refresh the Citadel repair records", t);
         }
     }
 
