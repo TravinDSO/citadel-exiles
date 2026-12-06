@@ -130,6 +130,10 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
     private String dutyStatus = "";
     /** Whether the current duty can carry on right now (green), or is stopped (red); and the full status. */
     private boolean dutyOk;
+    /** Utility systems online (set each refresh, read by the hints). */
+    private boolean skimmerUp = true, rigUp = true, oreHere, surveyUp = true;
+    /** Refining with ore dug on the spot (orange duty light), rather than from the holds (green). */
+    private boolean dutyDigging;
     private String dutyHint = "";
     private float dutyX, dutyY, dutyW, dutyH;
     private String repairLine = "";
@@ -172,18 +176,22 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
         charge.label = charged ? "Charged" : "Charge";
 
         CitadelOps.SkimSource giant = CitadelOps.skimSourceHere(fleet);
-        boolean canSkim = giant != null;
+        skimmerUp = CitadelOps.sysStrength(fleet, Restoration.FUEL_SKIMMER) > 0f;
+        boolean canSkim = giant != null && skimmerUp;
         skim.state = !canSkim ? OFF : CitadelOps.DUTY_SKIMMING.equals(duty) && still ? ON : HERE;
 
-        boolean canMine = CitadelOps.asteroidsHere(fleet) != null || PlanetMining.miningPlanetHere(fleet) != null;
         boolean refining = CitadelOps.DUTY_REFINE_SUPPLIES.equals(duty) || CitadelOps.DUTY_REFINE_MACHINERY.equals(duty);
+        rigUp = CitadelOps.sysStrength(fleet, Restoration.MINING_RIG) > 0f;
+        oreHere = CitadelOps.asteroidsHere(fleet) != null || PlanetMining.miningPlanetHere(fleet) != null;
+        boolean canMine = oreHere && (rigUp || refining);
         mine.state = !canMine ? OFF : (ops.miningActive && CitadelOps.DUTY_MINING.equals(duty))
                 || (refining && ops.refineDigging && still) ? ON : HERE;
         boolean rock = AsteroidMining.biggestInReach(fleet) != null;
         mine.label = rock ? "Mine: rock" : "Mine";
 
         PlanetAPI target = CitadelOps.surveyTargetHere(fleet);
-        survey.state = target == null ? OFF : CitadelOps.DUTY_SURVEY.equals(duty) && still ? ON : HERE;
+        surveyUp = CitadelOps.sysStrength(fleet, Restoration.SURVEY_SUITE) > 0f;
+        survey.state = target == null || !surveyUp ? OFF : CitadelOps.DUTY_SURVEY.equals(duty) && still ? ON : HERE;
 
         PlanetAPI work = PlanetMining.planetHere(fleet);
         planet.state = work == null ? OFF : ops.planetMiningActive ? ON : HERE;
@@ -201,9 +209,19 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
         dutyLine = "Duty: " + CitadelOps.dutyName(duty);
         dutyStatus = shortStatus(ops.dutyStatus);
         dutyOk = dutyWorking(fleet, ops, duty, target, damaged, market);
+        // Refining at an ore site, holding still, with the tools: the crews dig their own ore (live, not
+        // waiting for the day's status).
+        boolean refiningDuty = CitadelOps.DUTY_REFINE_SUPPLIES.equals(duty) || CitadelOps.DUTY_REFINE_MACHINERY.equals(duty);
+        dutyDigging = refiningDuty && canMine && still && !terminal
+                && fleet.getCargo().getCommodityQuantity(com.fs.starfarer.api.impl.campaign.ids.Commodities.HEAVY_MACHINERY)
+                >= CitadelOps.MINING_MACHINERY_REQUIRED;
+        if (dutyDigging) dutyOk = true;
         String full = ops.dutyStatus == null ? "" : ops.dutyStatus;
         if (full.length() > 320) full = full.substring(0, 317) + "...";
-        dutyHint = (dutyOk ? "Working. " : "Stopped: the crews can't carry on with this duty right now. ") + full;
+        String lead = dutyDigging ? "Working, digging ore right here and refining it. "
+                : dutyOk && refiningDuty ? "Working from the ore and metals in the holds. "
+                : dutyOk ? "Working. " : "Stopped: the crews can't carry on with this duty right now. ";
+        dutyHint = lead + full;
 
         // repairs
         if (!repairsPending) {
@@ -260,12 +278,16 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
                 + "to the Citadel." : "Scout wing: already on its way back.")
                 : buttons[2].usable ? "Send the scout wing to sweep this system "
                 + "(it marks finds and uncovers hidden ones, may take several passes) or survey another." : "Scout wing: "
-                + (ops.isScoutOut() ? "already out." : ops.scoutCooldown > 0f ? "rearming." : "unavailable.");
+                + (ops.isScoutOut() ? "already out." : ops.scoutCooldown > 0f ? "rearming."
+                : CitadelOps.sysStrength(fleet, Restoration.SCOUT_HANGAR) <= 0f
+                ? "the scout hangar is offline, repair it under Restoration." : "unavailable.");
         String tb = com.tdso.supercapitals.campaign.TradeRun.get().blocker(fleet);
         buttons[3].hint = tb == null ? "Send the freighter to sell cargo at a friendly market, at base price. It can "
                 + "be robbed on the way." : "Trade run: " + tb;
         buttons[4].hint = "Choose the crews' duty, and which repair comes first.";
         buttons[5].hint = buttons[5].active ? "Picket screen is up: longer sensor range. Click to recall."
+                : CitadelOps.sysStrength(fleet, Restoration.PICKET_CONTROL) <= 0f
+                ? "Picket screen: picket control is offline, repair it under Restoration."
                 : "Fighters patrol around the fleet while it holds position: longer sensor range.";
     }
 
@@ -327,8 +349,12 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
         String sources = "Fuel comes from gas giants (" + (int) CitadelOps.SKIM_GAS_GIANT_PER_DAY + " a day) and ice giants ("
                 + (int) CitadelOps.SKIM_ICE_GIANT_PER_DAY + ") within " + (int) CitadelOps.SKIM_GAS_GIANT_RANGE
                 + " of the surface, or just outside a star's corona (8-32 a day by star type, none from a black hole).";
-        if (giant != null) {
-            int rate = Math.round(giant.rate * CitadelOps.crewFactor(fleet));
+        if (giant != null && !skimmerUp) {
+            skim.hint = "Fuel could be skimmed from " + giant.name + ", but the fuel skimmer is offline: repair it "
+                    + "under Restoration.";
+        } else if (giant != null) {
+            int rate = Math.round(giant.rate * CitadelOps.crewFactor(fleet)
+                    * CitadelOps.sysStrength(fleet, Restoration.FUEL_SKIMMER));
             boolean full = fleet.getCargo().getFuel() >= fleet.getCargo().getMaxFuel();
             if (skim.state == ON) skim.hint = "Skimming fuel from " + giant.name + ": about " + rate + " fuel a day"
                     + (full ? ", but the tanks are full." : ".");
@@ -350,10 +376,15 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
         else if (mine.state == HERE) mine.hint = "Mining is possible here: "
                 + (CitadelOps.DUTY_MINING.equals(duty) ? "hold still" : "set Crew Duty to Mining and hold still")
                 + " (needs " + (int) CitadelOps.MINING_MACHINERY_REQUIRED + " heavy machinery)." + rockNote;
-        else mine.hint = "Mine inside an asteroid belt or field, or beside an unclaimed terran or rocky planet.";
+        else if (oreHere && !rigUp) mine.hint = "Ore here, but the mining rig is offline: repair it under "
+                + "Restoration. The refining duties can still dig ore here.";
+        else mine.hint = "Mine inside an asteroid belt or field, or beside an unclaimed terran or rocky planet."
+                + (rigUp ? "" : " The mining rig is offline: repair it under Restoration.");
 
         // Survey
-        if (survey.state == ON) survey.hint = "Preparing the survey of " + target.getName()
+        if (target != null && !surveyUp) survey.hint = target.getName() + " still needs a full survey, but the "
+                + "survey suite is offline: repair it under Restoration.";
+        else if (survey.state == ON) survey.hint = "Preparing the survey of " + target.getName()
                 + ": each stage halves one of its costs.";
         else if (survey.state == HERE) survey.hint = target.getName() + " still needs a full survey: "
                 + (CitadelOps.DUTY_SURVEY.equals(duty) ? "hold still to prepare it."
@@ -703,7 +734,8 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
             y -= 4f;
             final float dcx = left + PAD + 5f, dcy = y - 7f;
             final boolean ok = dutyOk;
-            shapes.add(() -> dutyLight(dcx, dcy, ok));
+            final boolean digging = dutyDigging;
+            shapes.add(() -> dutyLight(dcx, dcy, ok, digging));
             dutyX = left + PAD - 2f;
             dutyY = y - 15f;
             dutyW = inner + 4f;
@@ -795,7 +827,7 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
                 text("hint", hover.hint, tiny, hover.usable || hover.active ? base : bad, left + PAD, y, inner);
                 y -= measure("hint", hover.hint, tiny, inner) + 4f;
             } else if (!folded() && mx >= dutyX && mx <= dutyX + dutyW && my >= dutyY && my <= dutyY + dutyH) {
-                text("hint", dutyHint, tiny, dutyOk ? good : bad, left + PAD, y, inner);
+                text("hint", dutyHint, tiny, dutyDigging ? hl : dutyOk ? good : bad, left + PAD, y, inner);
                 y -= measure("hint", dutyHint, tiny, inner) + 4f;
             } else if (hoverLight != null && !hoverLight.hint.isEmpty()) {
                 Color hc = hoverLight.state == ON ? good : hoverLight.state == HERE ? hl : gray;
@@ -973,9 +1005,12 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
         circle(cx - 1.2f, cy + 1.2f, 1.6f, new Color(255, 255, 255, 170));
     }
 
-    /** The duty light: green while the duty carries on, a slowly pulsing red when it is stopped. */
-    private static void dutyLight(float cx, float cy, boolean ok) {
-        Color c = ok ? Misc.getPositiveHighlightColor() : Misc.getNegativeHighlightColor();
+    /**
+     * The duty light: green while the duty carries on, a slowly pulsing red when it is stopped. Refining shows
+     * orange while the crews dig their own ore at an ore site, green while they work from the holds.
+     */
+    private static void dutyLight(float cx, float cy, boolean ok, boolean digging) {
+        Color c = !ok ? Misc.getNegativeHighlightColor() : digging ? new Color(255, 150, 40) : Misc.getPositiveHighlightColor();
         float pulse = ok ? 0.7f : 0.6f + 0.4f * (float) Math.sin(System.currentTimeMillis() / 250.0);
         circle(cx, cy, 9f, withAlpha(c, 0.2f * pulse));
         circle(cx, cy, 6.5f, withAlpha(c, 0.32f * pulse));

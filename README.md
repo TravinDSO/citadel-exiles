@@ -32,7 +32,9 @@ progress breaks that save.
 
 - **New game:** pick the start *"A stranded commander. A wounded battle carrier. A wormhole that went
   wrong."* (hard). Pick one of four designs (Keep, Spearhead, Monolith or Asteroid). She is thrown out of a
-  rift barely alive and short of crew, with nothing else in the fleet.
+  rift barely alive and short of crew, with nothing else in the fleet, 100 supplies and dry tanks. Her jump
+  drive, fuel skimmer, scout hangar, mining rig, freighter bay, survey suite, drill hall and picket control are
+  broken too: repair them before using them.
 - **Mission:** *Citadel Trial* in the Missions menu, to try her in combat.
 
 ## Features

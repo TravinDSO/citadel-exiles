@@ -39,7 +39,7 @@ public class WormholeStart implements Script {
     public static final float ARMOR_FRACTION = 0.20f;
     public static final float HULL_FRACTION = 0.10f;
     public static final float START_CR = 0.15f;
-    public static final float START_SUPPLIES = 200f;
+    public static final float START_SUPPLIES = 100f;
     public static final float START_HEAVY_MACHINERY = 40f;
     public static final float START_CREDITS = 20000f;
 
@@ -106,6 +106,7 @@ public class WormholeStart implements Script {
 
         cargo.removeSupplies(cargo.getSupplies());
         cargo.addSupplies(START_SUPPLIES);
+        cargo.removeFuel(cargo.getFuel()); // dry tanks: skim, once the skimmer is fixed
         float hm = cargo.getCommodityQuantity(Commodities.HEAVY_MACHINERY);
         if (hm < START_HEAVY_MACHINERY) cargo.addCommodity(Commodities.HEAVY_MACHINERY, START_HEAVY_MACHINERY - hm);
         cargo.getCredits().set(START_CREDITS);

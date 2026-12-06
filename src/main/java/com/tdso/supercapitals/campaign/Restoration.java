@@ -39,6 +39,13 @@ public class Restoration {
     public static final String MISSILE_RACKS = "missile_racks";
     /** The red-line jump drive. Only a failed Hyperspace Jump damages it, never battle. */
     public static final String JUMP_DRIVE = "jump_drive";
+    public static final String FUEL_SKIMMER = "fuel_skimmer";
+    public static final String MINING_RIG = "mining_rig";
+    public static final String SCOUT_HANGAR = "scout_hangar";
+    public static final String FREIGHTER_BAY = "freighter_bay";
+    public static final String SURVEY_SUITE = "survey_suite";
+    public static final String DRILL_HALL = "drill_hall";
+    public static final String PICKET_CONTROL = "picket_control";
     public static final String BAY_PREFIX = "bay_";
 
     /**
@@ -92,6 +99,26 @@ public class Restoration {
      */
     public static final Sys SYS_JUMP_DRIVE = new Sys(JUMP_DRIVE, "Red-line jump drive", true, 30f, 0f);
 
+    /** Utility systems, also outside SYSTEMS (battle never reaches them). Broken at the wormhole start. */
+    public static final Sys SYS_FUEL_SKIMMER = new Sys(FUEL_SKIMMER, "Fuel skimmer", false, 8f, 0f);
+    public static final Sys SYS_MINING_RIG = new Sys(MINING_RIG, "Mining rig", false, 10f, 0f);
+    public static final Sys SYS_SCOUT_HANGAR = new Sys(SCOUT_HANGAR, "Scout hangar", false, 8f, 0f);
+    public static final Sys SYS_FREIGHTER_BAY = new Sys(FREIGHTER_BAY, "Freighter bay", false, 12f, 0f);
+    public static final Sys SYS_SURVEY_SUITE = new Sys(SURVEY_SUITE, "Survey suite", false, 8f, 0f);
+    public static final Sys SYS_DRILL_HALL = new Sys(DRILL_HALL, "Drill hall", false, 6f, 0f);
+    public static final Sys SYS_PICKET_CONTROL = new Sys(PICKET_CONTROL, "Picket control", false, 6f, 0f);
+
+    /** Field crews can bring the dock-only jump drive this far (a fraction); a dock does the rest. */
+    public static float jumpDriveFieldCap() {
+        return WormholeTechConfig.get("jumpDriveFieldCap", 0.6f);
+    }
+
+    /** Whether field crews (not docked) can work this job now. */
+    public static boolean fieldWorkable(Job j) {
+        if (!j.needsDock) return true;
+        return JUMP_DRIVE.equals(j.id) && j.fraction() < jumpDriveFieldCap() - 0.0001f;
+    }
+
     /** Every system but the bays and the jump drive, in repair order (bays go right after Damage Control). */
     public static final Sys[] SYSTEMS = {SYS_DAMAGE_CONTROL, SYS_MAGAZINE, SYS_MISSILE_RACKS, SYS_NUKES, SYS_SIEGE_DRIVE};
 
@@ -135,13 +162,34 @@ public class Restoration {
     public static Restoration createForWormholeStart(FleetMemberAPI member, int offlineBays) {
         Restoration r = getOrCreate(member);
         r.jobs.clear();
+        r.jobs.add(newJob(SYS_JUMP_DRIVE, 0));
+        r.jobs.add(newJob(SYS_FUEL_SKIMMER, 0));
+        r.jobs.add(newJob(SYS_SCOUT_HANGAR, 0));
+        r.jobs.add(newJob(SYS_MINING_RIG, 0));
         r.jobs.add(newJob(SYS_DAMAGE_CONTROL, 0));
+        r.jobs.add(newJob(SYS_FREIGHTER_BAY, 0));
+        r.jobs.add(newJob(SYS_SURVEY_SUITE, 0));
+        r.jobs.add(newJob(SYS_DRILL_HALL, 0));
+        r.jobs.add(newJob(SYS_PICKET_CONTROL, 0));
         for (int i = 1; i <= offlineBays; i++) r.jobs.add(newJob(SYS_BAY, i));
         r.jobs.add(newJob(SYS_MAGAZINE, 0));
         r.jobs.add(newJob(SYS_MISSILE_RACKS, 0));
         r.jobs.add(newJob(SYS_NUKES, 0));
         r.jobs.add(newJob(SYS_SIEGE_DRIVE, 0));
+        r.sortJobs();
         r.relabelBays();
+        return r;
+    }
+
+    /** The utility systems (outside battle damage), in the standard repair order. */
+    public static final Sys[] UTILITIES = {SYS_MINING_RIG, SYS_FUEL_SKIMMER, SYS_SCOUT_HANGAR, SYS_FREIGHTER_BAY,
+            SYS_SURVEY_SUITE, SYS_DRILL_HALL, SYS_PICKET_CONTROL};
+
+    /** A terminal reboot: the jump drive and every utility system knocked fully offline. */
+    public static Restoration breakForTerminal(FleetMemberAPI member) {
+        Restoration r = getOrCreate(member);
+        r.damage(SYS_JUMP_DRIVE, 0, 1f);
+        for (Sys s : UTILITIES) r.damage(s, 0, 1f);
         return r;
     }
 
@@ -338,16 +386,23 @@ public class Restoration {
                 return 199;
             }
         }
+        if (MINING_RIG.equals(id)) return -50;
+        if (JUMP_DRIVE.equals(id)) return -40;
+        if (FUEL_SKIMMER.equals(id)) return -30;
+        if (SCOUT_HANGAR.equals(id)) return -20;
         if (DAMAGE_CONTROL.equals(id)) return 0;
+        if (FREIGHTER_BAY.equals(id)) return 10;
+        if (SURVEY_SUITE.equals(id)) return 20;
+        if (DRILL_HALL.equals(id)) return 30;
+        if (PICKET_CONTROL.equals(id)) return 40;
         if (MAGAZINE.equals(id)) return 200;
         if (MISSILE_RACKS.equals(id)) return 300;
         if (NUKES.equals(id)) return 400;
-        if (JUMP_DRIVE.equals(id)) return 450;
         if (SIEGE_DRIVE.equals(id)) return 500;
         return 600;
     }
 
-    private void sortJobs() {
+    void sortJobs() {
         jobs.sort((a, b) -> Integer.compare(order(a.id), order(b.id)));
     }
 
@@ -448,12 +503,12 @@ public class Restoration {
      */
     public Job pickJob(boolean docked) {
         if (priority != null) {
-            for (Job j : jobs) if (!j.done && matches(j, priority) && (docked || !j.needsDock)) return j;
+            for (Job j : jobs) if (!j.done && matches(j, priority) && (docked || fieldWorkable(j))) return j;
         }
         if (docked) {
             for (Job j : jobs) if (!j.done && j.needsDock) return j;
         }
-        for (Job j : jobs) if (!j.done && !j.needsDock) return j;
+        for (Job j : jobs) if (!j.done && fieldWorkable(j)) return j;
         return null;
     }
 
@@ -496,7 +551,7 @@ public class Restoration {
     /** True when a priority is set but it needs a dock and she isn't docked. */
     public boolean priorityWaitsForDock(boolean docked) {
         if (docked || priorityName() == null) return false;
-        for (Job j : jobs) if (!j.done && matches(j, priority) && !j.needsDock) return false;
+        for (Job j : jobs) if (!j.done && matches(j, priority) && fieldWorkable(j)) return false;
         return true;
     }
 

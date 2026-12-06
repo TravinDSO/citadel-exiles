@@ -179,6 +179,9 @@ public final class PlanetMining {
         ops.planetMiningActive = false;
         PlanetAPI p = planetHere(fleet);
         if (p == null) return "";
+        if (CitadelOps.sysStrength(fleet, Restoration.MINING_RIG) <= 0f) {
+            return " " + p.getName() + " could be worked too, once the mining rig is repaired.";
+        }
         if (!CitadelOps.holdingStill(fleet)) return " Hold position to work " + p.getName() + " as well.";
         CargoAPI cargo = fleet.getCargo();
         if (cargo.getCommodityQuantity(Commodities.HEAVY_MACHINERY) < CitadelOps.MINING_MACHINERY_REQUIRED) {

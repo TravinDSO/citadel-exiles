@@ -3,6 +3,19 @@
 [DESIGN.md](DESIGN.md) has the details and numbers for every version.
 
 ## Unreleased
+- **A harder start.** The wormhole start now begins with 100 supplies and empty fuel tanks. The jump drive and
+  seven utility systems start broken and join the repair queue: fuel skimmer (8 days), scout hangar (8), mining rig
+  (10), freighter bay (12), survey suite (8), drill hall (6) and picket control (6). Until each is repaired, its
+  duty or button is off: Fuel skimming, Launch Scout, Mining and planet work, Trade Run, Survey prep, Drills, Picket
+  Screen. The refining duties still dig ore on site, so you can always make supplies. Existing saves are unaffected.
+- **Jump drive field repairs.** Field crews can now bring an offline jump drive back to 60% (18 work-days); a dock
+  still does the rest.
+- **New repair order:** mining rig, jump drive, fuel skimmer, scout hangar, Damage Control, freighter bay, survey
+  suite, drill hall, picket control, fighter bays, Magazine, then the dock-only missile racks, nukes and Siege Drive.
+- **Terminal reboot breaks more.** Reclaiming the wreck now also knocks the jump drive and every utility system
+  offline.
+- **Refining duty light.** On either refining duty the duty light is orange while the crews dig ore right at
+  the belt or planet, and green while they work from ore and metals already in the holds.
 - **Fix: refit crash.** Opening the Citadel's weapon groups in the refit screen crashed the game: her
   loadout had 8 weapon groups and the game allows 7. Flak batteries and PD Vulcans now share one point-defense
   group, and Citadels in existing saves are fixed on load.

@@ -107,7 +107,13 @@ public class RestorationScript implements EveryFrameScript {
         cargo.removeSupplies(supplies);
         if (!docked) cargo.removeCommodity(Commodities.HEAVY_MACHINERY, HEAVY_MACHINERY_WEAR_PER_DAY);
 
+        boolean capped = !docked && job.needsDock;   // the jump drive, worked up to its field cap
         job.progress += rate;
+        if (capped && job.fraction() >= Restoration.jumpDriveFieldCap()) {
+            job.progress = job.workDays * Restoration.jumpDriveFieldCap();
+            message(job.name + " back online at " + Math.round(Restoration.jumpDriveFieldCap() * 100f) + "% on the "
+                    + member.getShipName() + ". A dock can finish the repair.", Misc.getPositiveHighlightColor());
+        }
         r.status = (docked ? "Repairs at " + dock.getName() + ": " : "Repairs in the field: ")
                 + job.name + ", " + Math.round(job.fraction() * 100f) + "% (crew output " + Math.round(crew * 100f) + "%)";
         if (r.priorityWaitsForDock(docked)) r.status += ". " + r.priorityName() + " (repair first) needs a dock";

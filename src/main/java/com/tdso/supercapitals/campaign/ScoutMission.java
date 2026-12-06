@@ -33,6 +33,9 @@ public final class ScoutMission {
         CitadelOps ops = CitadelOps.get();
         if (ops.isScoutOut()) return "The scout wing is already out.";
         if (ops.scoutCooldown > 0f) return "The scout wing is not ready yet.";
+        if (CitadelOps.sysStrength(player, Restoration.SCOUT_HANGAR) <= 0f) {
+            return "The scout hangar is offline: repair it under Restoration.";
+        }
         // The system she is in: fly a sweep and report finds as they turn up.
         if (target == player.getStarSystem() && !player.isInHyperspace()) return ScoutSweep.launch(player, target);
 

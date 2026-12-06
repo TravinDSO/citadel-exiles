@@ -49,7 +49,11 @@ public final class CrewDuties {
         } else if (CitadelOps.DUTY_SKIMMING.equals(duty)) {
             skim(fleet, ops, cargo);
         } else if (CitadelOps.DUTY_DRILLS.equals(duty)) {
-            drill(ops, cargo, citadel, CitadelOps.crewFactor(fleet));
+            if (CitadelOps.sysStrength(fleet, Restoration.DRILL_HALL) <= 0f) {
+                ops.dutyStatus = "Drills halted: the drill hall is offline. Repair it under Restoration.";
+            } else {
+                drill(ops, cargo, citadel, CitadelOps.crewFactor(fleet));
+            }
         } else if (CitadelOps.DUTY_FABRICATION.equals(duty)) {
             fabricate(ops, cargo, CitadelOps.crewFactor(fleet));
         } else if (CitadelOps.DUTY_SURVEY.equals(duty)) {
@@ -137,6 +141,10 @@ public final class CrewDuties {
             return;
         }
         if (planet != null) rocks = planet.getName();
+        if (CitadelOps.sysStrength(fleet, Restoration.MINING_RIG) <= 0f) {
+            ops.dutyStatus = "Mining halted: the mining rig is offline. Repair it under Restoration.";
+            return;
+        }
         if (!CitadelOps.holdingStill(fleet)) {
             ops.dutyStatus = "Hold position to mine.";
             return;
@@ -220,7 +228,12 @@ public final class CrewDuties {
                     + (CitadelOps.inStarBand(fleet) ? " (a black hole has nothing to skim)." : ".");
             return;
         }
-        float rate = src.rate;
+        float sys = CitadelOps.sysStrength(fleet, Restoration.FUEL_SKIMMER);
+        if (sys <= 0f) {
+            ops.dutyStatus = "Skimming halted: the fuel skimmer is offline. Repair it under Restoration.";
+            return;
+        }
+        float rate = src.rate * sys;
         String source = src.name;
         if (!CitadelOps.holdingStill(fleet)) {
             ops.dutyStatus = "Hold position to skim fuel.";
@@ -238,7 +251,8 @@ public final class CrewDuties {
         ops.skimmedTotal += got;
         ops.skimmedThisWeek += got;
         ops.dutyStatus = "Skimming fuel from " + source + ": " + Math.round(rate) + " a day (crew output "
-                + Math.round(crew * 100f) + "%). " + (int) ops.skimmedTotal + " fuel so far.";
+                + Math.round(crew * 100f) + "%" + (sys < 1f ? ", skimmer at " + Math.round(sys * 100f) + "%" : "")
+                + "). " + (int) ops.skimmedTotal + " fuel so far.";
         if (++ops.skimDaysThisWeek >= 7) {
             message("Fuel skimming: " + (int) ops.skimmedThisWeek + " fuel this week (" + (int) ops.skimmedTotal
                     + " in total).");
@@ -292,6 +306,10 @@ public final class CrewDuties {
     }
 
     private static void surveyPrep(CampaignFleetAPI fleet, CitadelOps ops) {
+        if (CitadelOps.sysStrength(fleet, Restoration.SURVEY_SUITE) <= 0f) {
+            ops.dutyStatus = "Survey prep halted: the survey suite is offline. Repair it under Restoration.";
+            return;
+        }
         PlanetAPI p = CitadelOps.surveyTargetHere(fleet);
         if (p == null) {
             ops.dutyStatus = "No survey target here. Hold position beside a planet that still needs a full survey.";

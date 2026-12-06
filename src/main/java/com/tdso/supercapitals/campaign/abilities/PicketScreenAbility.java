@@ -34,7 +34,9 @@ public class PicketScreenAbility extends BaseToggleAbility {
         if (isActive()) return true;
         CitadelOps ops = CitadelOps.peek();
         if (ops != null && ops.terminal) return false;
-        return fleet != null && CitadelOps.findCitadel(fleet) != null && super.isUsable();
+        return fleet != null && CitadelOps.findCitadel(fleet) != null
+                && CitadelOps.sysStrength(fleet, com.tdso.supercapitals.campaign.Restoration.PICKET_CONTROL) > 0f
+                && super.isUsable();
     }
 
     @Override

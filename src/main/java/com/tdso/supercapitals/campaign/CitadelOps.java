@@ -517,6 +517,12 @@ public class CitadelOps {
         return (RANGE_MIN_LY + (RANGE_MAX_LY - RANGE_MIN_LY) * t) * driveStrength(c);
     }
 
+    /** A Wormhole Tech system's strength on the fleet's Citadel: 1 undamaged, 0 offline or no Citadel. */
+    public static float sysStrength(CampaignFleetAPI fleet, String id) {
+        FleetMemberAPI c = findCitadel(fleet);
+        return c == null ? 0f : Restoration.strength(c.getId(), id);
+    }
+
     /** The jump drive's strength: 1 undamaged, 0 offline (see Restoration.strength). */
     public static float driveStrength(FleetMemberAPI citadel) {
         return citadel == null ? 0f : Restoration.strength(citadel.getId(), Restoration.JUMP_DRIVE);
@@ -601,7 +607,7 @@ public class CitadelOps {
         CitadelOps self = peek();
         if (self != null && self.terminal) return "Jump drive offline until her systems are back online.";
         if (driveStrength(findCitadel(fleet)) <= 0f) {
-            return "Jump drive offline: it needs repairs at a dock (Citadel Restoration).";
+            return "Jump drive offline: field repairs (Restoration duty) bring it back to 60%, a dock does the rest.";
         }
         if (fleet.isInHyperspace()) {
             if (inHyperStorm(fleet)) return null;

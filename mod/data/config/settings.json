@@ -34,6 +34,14 @@
 			"nukes":25,
 			"siege_drive":30,
 			"jump_drive":30,
+			# Utility systems, broken at the wormhole start; all field-repairable.
+			"fuel_skimmer":8,
+			"mining_rig":10,
+			"scout_hangar":8,
+			"freighter_bay":12,
+			"survey_suite":8,
+			"drill_hall":6,
+			"picket_control":6,
 		},
 		# Severity = hullWeight x hull lost + armorWeight x armor lost (fractions of max, capped at 1).
 		"hullWeight":0.6,
@@ -55,6 +63,8 @@
 		# Partial damage: a damaged system whose repair is at least this far along still works, at a
 		# strength equal to its repair progress. Below this it is offline.
 		"offlineBelow":0.5,
+		# Field crews can repair the (dock-only) jump drive up to this fraction; a dock does the rest.
+		"jumpDriveFieldCap":0.6,
 		# Vanilla skills and hullmods that cut d-mods (Stats.DMOD_AVOID_PROB_MOD / DMOD_ACQUIRE_PROB_MOD)
 		# also protect Wormhole Tech: false to turn that off.
 		"useDmodSkills":true,

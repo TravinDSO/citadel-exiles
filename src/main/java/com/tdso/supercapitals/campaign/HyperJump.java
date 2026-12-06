@@ -80,7 +80,7 @@ public final class HyperJump {
         if (fleet == null || CitadelOps.findCitadel(fleet) == null) return "The Citadel is not in your fleet.";
         if (ops.terminal) return "The jump drive is offline until her systems are back online.";
         if (CitadelOps.driveStrength(CitadelOps.findCitadel(fleet)) <= 0f) {
-            return "The jump drive is offline: it needs repairs at a dock (Citadel Restoration).";
+            return "The jump drive is offline: field repairs (Restoration duty) bring it back to 60%, a dock does the rest.";
         }
         if (!ops.isCharged()) return "The jump drive isn't fully charged.";
         SectorEntityToken target = target();

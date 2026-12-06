@@ -206,6 +206,7 @@ public class CitadelWreck {
         WreckIntel.end();
         clear();
         Terminal.start(withMaterials ? Terminal.ONLINE_DAYS_SUPPLIED : Terminal.ONLINE_DAYS_EMERGENCY);
+        com.tdso.supercapitals.campaign.Restoration.breakForTerminal(m);
         com.tdso.supercapitals.campaign.CitadelCampaignScript.grantAbilities(true);
         Global.getLogger(CitadelWreck.class).info("tdso: Citadel reclaimed ("
                 + (withMaterials ? "with materials" : "emergency reboot") + ")");

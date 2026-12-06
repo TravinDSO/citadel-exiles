@@ -33,7 +33,9 @@ public class LaunchScoutAbility extends InstantAbility {
         CitadelOps ops = CitadelOps.get();
         if (fleet == null || ops == null || ops.terminal) return false;
         if (ops.isScoutOut()) return com.tdso.supercapitals.campaign.ScoutMission.canRecall(ops);
-        return ops.scoutCooldown <= 0f && CitadelOps.findCitadel(fleet) != null && super.isUsable();
+        return ops.scoutCooldown <= 0f && CitadelOps.findCitadel(fleet) != null
+                && CitadelOps.sysStrength(fleet, com.tdso.supercapitals.campaign.Restoration.SCOUT_HANGAR) > 0f
+                && super.isUsable();
     }
 
     @Override
@@ -61,6 +63,12 @@ public class LaunchScoutAbility extends InstantAbility {
         if (ops == null) return;
         if (ops.terminal) {
             tooltip.addPara("The bays are offline until her systems are back online.",
+                    Misc.getNegativeHighlightColor(), 10f);
+            return;
+        }
+        if (!ops.isScoutOut() && CitadelOps.sysStrength(getFleet(),
+                com.tdso.supercapitals.campaign.Restoration.SCOUT_HANGAR) <= 0f) {
+            tooltip.addPara("The scout hangar is offline: repair it under Restoration.",
                     Misc.getNegativeHighlightColor(), 10f);
             return;
         }

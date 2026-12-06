@@ -166,16 +166,24 @@ New-game option "A stranded commander. A wounded battle carrier..." (`data/campa
 | Crew | 85% of minimum (5950 / 7000) |
 | Hull / armor / CR | 10% / 20% (every cell) / 15%: critical, one step above terminal. Red alarm lights flash until repairs bring the hull to 25% (`arrival/CriticalAlarm`) |
 | Wings | 2 of 16 bays fitted; the 14 stripped wings go to cargo |
-| Cargo | 200 supplies, 40 heavy machinery, 20,000 credits |
+| Cargo | 100 supplies, no fuel, 40 heavy machinery, 20,000 credits |
 | Location | random uninhabited, unflagged system 4-10 LY from the nearest market (fallback: Corvus) |
 
 The start knocks every Wormhole Tech system offline (see "Wormhole Tech damage (v0.16)" for the hullmod
 and the repair records). Repair queue, worked one job a day by `RestorationScript`, shown on Intel > Fleet
 log > Citadel Restoration:
 
-| Job | Where | Work days |
+| Job (standard repair order) | Where | Work days |
 |---|---|---|
+| Mining rig | field | 10 |
+| Red-line jump drive | field to 60%, then dock | 30 (18 in the field) |
+| Fuel skimmer | field | 8 |
+| Scout hangar | field | 8 |
 | Damage Control Parties | field | 20 |
+| Freighter bay | field | 12 |
+| Survey suite | field | 8 |
+| Drill hall | field | 6 |
+| Picket control | field | 6 |
 | Fighter bays 1-14 | field | 6 each |
 | Magazine Resupply | field | 15 |
 | Expanded missile racks | dock | 20 |
@@ -187,7 +195,15 @@ log > Citadel Restoration:
   no machinery; dock jobs go first.
 - Hull, armor and crew recover the normal way (supplies, hiring).
 - All jobs done: the systems are online; the hullmod and the intel stay (v0.16; before, both were removed).
-- Field total is about 119 days (~600 supplies); dock total 75 work days = 25 days docked.
+- Field total is about 196 days (~980 supplies), the first 10 on the mining rig, then 18 on the jump drive; dock total 87 work days
+  (the drive's last 12 plus 75) = 29 days docked.
+- **Utility systems** (`fuel_skimmer`, `scout_hangar`, `mining_rig`, `freighter_bay`, `survey_suite`, `drill_hall`,
+  `picket_control`; settings.json `tdso_wormholeTech.workDays`): outside the battle list, so only the start and a
+  terminal reboot break them. While offline (below half strength): no Fuel skimming duty, no Mining duty and no
+  planet work during Restoration, no Launch Scout (a wing already out can still be recalled), no Trade Run, no
+  Survey prep, no Drills, no Picket Screen. Above half, skimming runs at the skimmer's strength. The
+  refining duties still dig ore on site, so a stranded start can always make supplies. Saves started before
+  this version have no such jobs, so the systems count as online.
 
 ## Wormhole Tech damage (v0.16)
 
@@ -396,9 +412,14 @@ Run by `CitadelCampaignScript` whenever a Citadel is in the player fleet; state 
     systems plus each fighter bay counted as one, each by F of a full repair;
   - always damages the jump drive by F.
   - Example: a 25% jump that fails hits 75% of her systems by 75%, and the drive by 75%.
-- The **red-line jump drive** is a Wormhole Tech system (`jump_drive`, 30 work-days, dock only). Battle never
-  damages it; only a failed Hyperspace Jump does. Partial strength cuts both jumps' range in proportion;
-  below half it is offline, and neither jump nor charging works until a dock repairs it.
+- The **red-line jump drive** is a Wormhole Tech system (`jump_drive`, 30 work-days). Battle never damages it;
+  a failed Hyperspace Jump, the wormhole start and a terminal reboot do. Partial strength cuts both jumps' range in
+  proportion; below half it is offline, and neither jump nor charging works. Field crews can bring it back to 60%
+  (`jumpDriveFieldCap`); past that only a dock repairs it.
+- **Repair order** (standard, before any Repair first pick): mining rig, jump drive, fuel skimmer, scout hangar,
+  Damage Control, freighter bay, survey suite, drill hall, picket control, fighter bays, Magazine, missile racks,
+  nukes, Siege Drive. Docked, the dock-only jobs still go first.
+- **Terminal reboot:** reclaiming the wreck knocks the jump drive and every utility system fully offline.
 
 ### Trade Run (`tdso_trade_run`)
 - `TradeRun` (state in sector persistent data `tdso_trade_run`), `TradeRunDialog`, `TradeRunIntel` (Fleet log).
@@ -467,7 +488,7 @@ yard work at a dock is unaffected. Duties needing a place also need the fleet to
 | Readiness drills | anywhere | 4 supplies/day | +2% CR/day up to max (longer jump range) |
 | Fabrication | anywhere | 3 supplies + 1 heavy machinery per pack, pro-rata | 1 spare airframe pack per 3 days, max 10 |
 | Survey prep | beside a planet needing a full survey (radius + 400) | — | three stages in order, each cutting that cost by up to 50% (never below the game's 5 / crew 10): heavy machinery (5 days), supplies (7 days), crew (9 days); 21 days total at full readiness; progress kept per planet. The panel's duty section shows three bars (machinery, supplies, crew) whenever there's a survey target and the duty is Survey prep or its prep has begun: each bar's length is 1 - 0.5 x that stage's progress, so it lands exactly on the 50% tick when the stage is done; the number beside it is the game's real current cost (rounded to tens by the game, so it moves in steps and can end a little under or over half). The stage being worked has a soft pulsing orange border; a finished stage a solid green one. Since v0.13 no mining meanwhile: the fleet pays upkeep while it waits (before, it cut costs to the minimum and mined to break even) |
-| Refining (supplies / heavy machinery) — v0.14 | anywhere, >= 20 heavy machinery | 0.25 heavy machinery/day while working | smelts up to 120 ore/day (2 ore -> 1 metal) and 20 rare ore/day (2 -> 1 rare metal), then makes up to 30 supplies/day (2 metals each) or 12 heavy machinery/day (2 metals + 0.25 rare metal each). Uses any ore/metals in the holds, mined or bought. Holding still at an ore site (belt/field/ring or minable planet), the crews also dig the site's ore and rare ore themselves (Mining's daily ore amounts, times crew output; no supplies or other goods; planetside accidents apply) and smelt it the same day. Never targets big asteroids (Mining only). Lights the panel's mine light. Follows vanilla's Refining -> Heavy Industry chain; the labor adds value: 4 ore (~40 cr) -> 1 supply (~100 cr), 4 ore + 0.5 rare ore (~65 cr) -> 1 heavy machinery (~150 cr). Two menu entries, one per product |
+| Refining (supplies / heavy machinery) — v0.14 | anywhere, >= 20 heavy machinery | 0.25 heavy machinery/day while working | smelts up to 120 ore/day (2 ore -> 1 metal) and 20 rare ore/day (2 -> 1 rare metal), then makes up to 30 supplies/day (2 metals each) or 12 heavy machinery/day (2 metals + 0.25 rare metal each). Uses any ore/metals in the holds, mined or bought. Holding still at an ore site (belt/field/ring or minable planet), the crews also dig the site's ore and rare ore themselves (Mining's daily ore amounts, times crew output; no supplies or other goods; planetside accidents apply) and smelt it the same day. Never targets big asteroids (Mining only). Lights the panel's mine light. The duty light is orange while the crews dig at the site (holding still at an ore site with the tools, checked live), green while they work from the holds, red when stopped. Follows vanilla's Refining -> Heavy Industry chain; the labor adds value: 4 ore (~40 cr) -> 1 supply (~100 cr), 4 ore + 0.5 rare ore (~65 cr) -> 1 heavy machinery (~150 cr). Two menu entries, one per product |
 
 - **Asteroid mining** (`AsteroidMining`, Mining duty in a belt or field; rings have no asteroid entities):
   - Target: the biggest asteroid (`LocationAPI.getAsteroids()`, by radius) whose edge is within 500 of the

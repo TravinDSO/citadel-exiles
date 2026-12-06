@@ -85,7 +85,7 @@ public class RedLineJumpAbility extends InstantAbility {
                 String.format("%.1f light-years", CitadelOps.fullRangeLY(fleet)));
         float drive = CitadelOps.driveStrength(CitadelOps.findCitadel(fleet));
         if (drive <= 0f) {
-            tooltip.addPara("The jump drive is offline: it needs repairs at a dock (Citadel Restoration).",
+            tooltip.addPara("The jump drive is offline: field repairs (Restoration duty) bring it back to 60%, a dock does the rest.",
                     Misc.getNegativeHighlightColor(), 3f);
         } else if (drive < 1f) {
             tooltip.addPara("The jump drive is damaged: working at %s, so range is cut to match.", 3f,

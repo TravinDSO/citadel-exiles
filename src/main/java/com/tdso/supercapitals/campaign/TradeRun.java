@@ -89,6 +89,9 @@ public class TradeRun {
         if (player == null || CitadelOps.findCitadel(player) == null) return "The Citadel is not in your fleet.";
         if (ops.terminal) return "Her systems are offline: no freighter can launch.";
         if (isOut()) return "The freighter is already out.";
+        if (CitadelOps.sysStrength(player, Restoration.FREIGHTER_BAY) <= 0f) {
+            return "The freighter bay is offline: repair it under Restoration.";
+        }
         if (cooldown > 0f) return "The freighter is not ready: " + (int) Math.ceil(cooldown) + " days.";
         if (markets(player).isEmpty()) return "No friendly market within " + (int) RANGE_LY + " light-years.";
         return null;
