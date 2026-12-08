@@ -67,6 +67,7 @@ public class WormholeStart implements Script {
         Restoration r = Restoration.createForWormholeStart(citadel, offlineBays);
         r.status = "Damage assessed. Restoration starts tomorrow.";
         sector.getPersistentData().put(Restoration.WORMHOLE_START_KEY, true);
+        Signature.enforce();   // the Pale Wake: every faction hostile
         if (!sector.hasScript(RestorationScript.class)) sector.addScript(new RestorationScript());
         RestorationIntel.ensure();
         RestorationIntel intel = RestorationIntel.get();

@@ -70,6 +70,8 @@ public class RedLineJumpAbility extends InstantAbility {
         tooltip.addPara("The drive charges over %s while the fleet holds still just outside a star's corona. "
                 + "Moving away pauses the charge. In hyperspace it charges only inside a storm, and the jump "
                 + "can be made from there.", 10f, h, (int) CitadelOps.CHARGE_DAYS + " days");
+        tooltip.addPara("Passive charge: every light-year flown through hyperspace adds %s, anywhere, while the "
+                + "drive is online.", 10f, h, Math.round(CitadelOps.PASSIVE_CHARGE_PER_LY * 100f) + "%");
         tooltip.addPara("Emergency jump: from %s charge, jump up to %s. The less charge, the more likely the jump "
                 + "collapses and drops the fleet into hyperspace part way. Costs %s CR.", 10f, h,
                 Math.round(CitadelOps.EMERGENCY_MIN_CHARGE * 100f) + "%",

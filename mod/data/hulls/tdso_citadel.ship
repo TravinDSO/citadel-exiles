@@ -770,6 +770,198 @@
             "mount": "HIDDEN",
             "size": "LARGE",
             "type": "LAUNCH_BAY"
+        },
+        {
+            "angle": 0.0,
+            "arc": 30,
+            "id": "SYS 00",
+            "locations": [
+                560.0,
+                0.0
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": 73.7,
+            "arc": 30,
+            "id": "SYS 01",
+            "locations": [
+                406.1,
+                79.9
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": 90.0,
+            "arc": 30,
+            "id": "SYS 02",
+            "locations": [
+                225.3,
+                81.4
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": 57.0,
+            "arc": 30,
+            "id": "SYS 03",
+            "locations": [
+                119.6,
+                182.3
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": 88.3,
+            "arc": 30,
+            "id": "SYS 04",
+            "locations": [
+                -25.8,
+                229.6
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": 129.9,
+            "arc": 30,
+            "id": "SYS 05",
+            "locations": [
+                -169.2,
+                173.8
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": 90.0,
+            "arc": 30,
+            "id": "SYS 06",
+            "locations": [
+                -295.4,
+                97.5
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": 94.8,
+            "arc": 30,
+            "id": "SYS 07",
+            "locations": [
+                -477.6,
+                98.8
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": 180.0,
+            "arc": 30,
+            "id": "SYS 08",
+            "locations": [
+                -560.0,
+                0.0
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": -94.8,
+            "arc": 30,
+            "id": "SYS 09",
+            "locations": [
+                -477.6,
+                -98.8
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": -90.0,
+            "arc": 30,
+            "id": "SYS 10",
+            "locations": [
+                -295.4,
+                -97.5
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": -129.9,
+            "arc": 30,
+            "id": "SYS 11",
+            "locations": [
+                -169.2,
+                -173.8
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": -88.3,
+            "arc": 30,
+            "id": "SYS 12",
+            "locations": [
+                -25.8,
+                -229.6
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": -57.0,
+            "arc": 30,
+            "id": "SYS 13",
+            "locations": [
+                119.6,
+                -182.3
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": -90.0,
+            "arc": 30,
+            "id": "SYS 14",
+            "locations": [
+                225.3,
+                -81.4
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
+        },
+        {
+            "angle": -73.7,
+            "arc": 30,
+            "id": "SYS 15",
+            "locations": [
+                406.1,
+                -79.9
+            ],
+            "mount": "HIDDEN",
+            "size": "SMALL",
+            "type": "SYSTEM"
         }
     ],
     "width": 560

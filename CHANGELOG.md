@@ -3,6 +3,32 @@
 [DESIGN.md](DESIGN.md) has the details and numbers for every version.
 
 ## Unreleased
+- **Passive jump drive charge.** Every light-year the Citadel flies through hyperspace adds 5% charge, on top of
+  the usual charging, while the drive is online. Twenty light-years of travel fills it. Jumps themselves don't count.
+- **Flak Barrage replaces Canister Flak on the right-click.** Hold the button and the Citadel pours flak toward
+  the cursor (24 shells a second, bursting around the aim point up to 1,400 out) until you let go: a Battlestar
+  wall against missiles and fighters. It runs on a 45-second magazine that refills while off, and it can't hit
+  your own fighters. It is pure flak: bursts hit missiles and fighters, and can swat enemy ballistic
+  shells out of the sky, but never damage ships, shields or stations. An AI-flown Citadel fires it by itself when missiles or fighters close in. Tuning is in
+  `tdso_flakBarrage` in `data/config/settings.json`. (Canister Flak had never fired at all: the hull had no
+  system slots for it. Every design now has 16, which the barrage fires from.)
+- **Wider combat zoom.** You can zoom out to 3.0 in battle (vanilla stops at 2.0), so the whole Citadel and her
+  weapon ranges fit on screen. Set by `maxCombatZoom` in `data/config/settings.json`.
+- **Marked by the Pale Wake.** In the wormhole start, every faction is now hostile (Vengeful) and stays that way.
+  Since the rift, the Citadel's reactor bleeds the electromagnetic signature found in the logs of every fringe
+  colony that went silent, and every navy takes her for whatever did it. Reputation can't rise while she is marked;
+  a later event (destroying the real source) will lift it. Only shadow ports deal with her: free ports, and pirate
+  or independent markets. She can dock there for repairs, the freighter can trade there,
+  and you can open their market in person to trade and hire crew, transponder on or off. The briefing and a new Intel entry (Fleet log > Marked: the Pale Wake) explain it. Existing wormhole-start
+  saves turn hostile on the next day.
+- **Forward Engagement.** A new ENGAGE button (and ability) launches one of the Citadel's own fighter wings at the
+  hostile fleet you are heading for: click a fleet on the map, then ENGAGE. The wing runs it down and pins it,
+  cutting its burn to 15%, for up to 3 days so the Citadel can catch up. When she engages, the wing rejoins her air
+  group for the fight. If she doesn't engage in time, the wing is overwhelmed and lost (25 days and 40 supplies to
+  replace). Needs a wing fitted in a working bay. Targets
+  within 4000 units; use the button again to recall it. Its system, the forward engagement deck (10 days), starts
+  broken in the wormhole start and breaks on a terminal reboot. The panel's buttons now sit on two rows.
+- **Survey prep order.** Supplies are cut first (7 days), then heavy machinery (5), then crew (9).
 - **A harder start.** The wormhole start now begins with 100 supplies and empty fuel tanks. The jump drive and
   seven utility systems start broken and join the repair queue: fuel skimmer (8 days), scout hangar (8), mining rig
   (10), freighter bay (12), survey suite (8), drill hall (6) and picket control (6). Until each is repaired, its
@@ -29,7 +55,7 @@
   and stations are uncovered but kept clear of, and if anything chases the wing it runs straight back to the
   Citadel. Asteroids are never marked. Uncovered and marked things stay on the map wherever you are, including
   derelicts, debris and caches that normally only show inside sensor range. Done early? The scout button becomes RECALL while the wing is out.
-- **Survey prep bars.** The status panel shows three bars, for heavy machinery, supplies and crew, falling to
+- **Survey prep bars.** The status panel shows three bars, for supplies, heavy machinery and crew, falling to
   half as prep goes on. The stage being worked flashes a soft orange border, and a finished one turns solid green.
 - **Storms can't push the Citadel.** In hyperspace, storm strikes no longer throw her off course, and they do
   40% of their usual damage to her fleet.

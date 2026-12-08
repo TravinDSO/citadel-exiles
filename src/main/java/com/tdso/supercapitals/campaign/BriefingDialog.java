@@ -62,8 +62,13 @@ public class BriefingDialog implements InteractionDialogPlugin {
                 pct(WormholeStart.HULL_FRACTION), pct(WormholeStart.ARMOR_FRACTION), pct(WormholeStart.START_CR),
                 pct(CriticalAlarm.CLEAR_AT_HULL));
         text.addPara("Avoid every fight you can until she is patched up. Crews are already at work with supplies "
-                + "and heavy machinery. The complex systems need a dock with a spaceport. Watch supplies: we are a "
+                + "and heavy machinery. The complex systems need a dock with a spaceport that will have us. Watch supplies: we are a "
                 + "long way from anywhere.", h, "Avoid every fight you can");
+        text.addPara("And Commander: since the rift, her reactor bleeds a signature every navy has on file. It is "
+                + "the Pale Wake, the howl in the logs of every fringe colony that went silent. They will take us for "
+                + "it. Every faction will shoot on sight. Only shadow ports (free ports, and pirate or "
+                + "independent stations) will let us dock or trade.", Misc.getNegativeHighlightColor(),
+                "Every faction will shoot on sight");
         OptionPanelAPI opts = dialog.getOptionPanel();
         opts.clearOptions();
         opts.addOption("Go on", NEXT);

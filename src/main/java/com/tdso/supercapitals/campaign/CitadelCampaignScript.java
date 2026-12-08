@@ -33,6 +33,7 @@ public class CitadelCampaignScript implements EveryFrameScript {
         float days = Global.getSector().getClock().convertToDays(amount);
 
         ScoutMission.track(ops, days);
+        ForwardEngagement.track(ops, days);
         TradeRun.get().advance(days);
         if (CitadelOps.findCitadel(fleet) == null) return;
 
@@ -59,8 +60,22 @@ public class CitadelCampaignScript implements EveryFrameScript {
         }
         stormShelter(fleet, fleet.isInHyperspace());
 
-        if (!ops.isCharged() && CitadelOps.chargeBlocker(fleet) == null) {
-            ops.jumpCharge = Math.min(CitadelOps.CHARGE_DAYS, ops.jumpCharge + days);
+        // Passive charge: every light-year flown in hyperspace tops the drive up, wherever she is.
+        float passive = 0f;
+        org.lwjgl.util.vector.Vector2f hyperLoc = fleet.getLocationInHyperspace();
+        if (hyperLoc != null) {
+            if (ops.lastHyperLoc != null && fleet.isInHyperspace()) {
+                float ly = Misc.getDistanceLY(ops.lastHyperLoc, hyperLoc);
+                if (ly < CitadelOps.PASSIVE_MAX_STEP_LY
+                        && CitadelOps.driveStrength(CitadelOps.findCitadel(fleet)) > 0f) {
+                    passive = ly * CitadelOps.PASSIVE_CHARGE_PER_LY * CitadelOps.CHARGE_DAYS;
+                }
+            }
+            ops.lastHyperLoc = new org.lwjgl.util.vector.Vector2f(hyperLoc);
+        }
+        boolean charging = CitadelOps.chargeBlocker(fleet) == null;
+        if (!ops.isCharged() && (charging || passive > 0f)) {
+            ops.jumpCharge = Math.min(CitadelOps.CHARGE_DAYS, ops.jumpCharge + (charging ? days : 0f) + passive);
             int quarter = (int) Math.floor(ops.chargeFraction() * 4f);
             if (quarter >= 1 && quarter <= 3 && quarter > ops.chargeQuarterAnnounced) {
                 ops.chargeQuarterAnnounced = quarter;
@@ -108,6 +123,8 @@ public class CitadelCampaignScript implements EveryFrameScript {
     }
 
     private void daily(CampaignFleetAPI fleet, CitadelOps ops) {
+        Signature.enforce();
+        SignatureIntel.ensure();
         grantAbilities(false);
         RedLineIntel.ensure();
         CrewDuties.daily(fleet, ops);
@@ -188,7 +205,8 @@ public class CitadelCampaignScript implements EveryFrameScript {
     public static void grantAbilities(boolean placeAlways) {
         if (!CitadelOps.playerHasCitadel()) return;
         String[] ids = {CitadelOps.ABILITY_JUMP, CitadelOps.ABILITY_SCOUT, CitadelOps.ABILITY_DUTY,
-                CitadelOps.ABILITY_PICKET, CitadelOps.ABILITY_HYPER_JUMP, CitadelOps.ABILITY_TRADE};
+                CitadelOps.ABILITY_PICKET, CitadelOps.ABILITY_HYPER_JUMP, CitadelOps.ABILITY_TRADE,
+                CitadelOps.ABILITY_STRIKE};
         boolean added = false;
         for (String id : ids) {
             if (!Global.getSector().getCharacterData().getAbilities().contains(id)) {

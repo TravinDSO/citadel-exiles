@@ -19,7 +19,7 @@ import java.awt.Color;
  *
  * Field (anywhere): needs HEAVY_MACHINERY_REQUIRED heavy machinery in cargo as tools,
  * spends SUPPLIES_PER_WORK_DAY supplies per day and wears out a little machinery.
- * Docked (orbiting a non-hostile market with a spaceport): DOCK_RATE times faster, no
+ * Docked (orbiting a market with a spaceport that will have her, see Signature.welcomes): DOCK_RATE times faster, no
  * machinery needed, DOCK_SUPPLIES_PER_WORK_DAY per day of work done, and only there can
  * dock-only jobs be worked.
  *
@@ -140,7 +140,7 @@ public class RestorationScript implements EveryFrameScript {
         return null;
     }
 
-    /** A non-hostile market with a spaceport whose entity the fleet is orbiting. */
+    /** A market with a spaceport that will have her (Signature.welcomes) whose entity the fleet is orbiting. */
     public static MarketAPI findDock(CampaignFleetAPI fleet) {
         if (fleet == null) return null;
         LocationAPI loc = fleet.getContainingLocation();
@@ -148,7 +148,7 @@ public class RestorationScript implements EveryFrameScript {
         for (SectorEntityToken e : loc.getAllEntities()) {
             MarketAPI m = e.getMarket();
             if (m == null || m.isPlanetConditionMarketOnly() || !m.hasSpaceport()) continue;
-            if (m.getFaction() != null && m.getFaction().isHostileTo(Factions.PLAYER)) continue;
+            if (!Signature.welcomes(m)) continue;
             if (Misc.getDistance(fleet, e) <= e.getRadius() + DOCK_RANGE) return m;
         }
         return null;

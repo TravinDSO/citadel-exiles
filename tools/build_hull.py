@@ -94,6 +94,32 @@ def arc_pts(cx, cy, r, a0, a1, step=8):
              cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / (n - 1)))) for i in range(n)]
 
 
+def system_slots(outline, n=16, inset=40):
+    """Hidden SYSTEM slots for the right-click Canister Flak, which fires from every SYSTEM slot.
+    Spaced evenly along the hull edge (starting at the nose), pulled inset px toward the centre,
+    each facing straight out from its stretch of hull."""
+    edges = [(outline[i], outline[(i + 1) % len(outline)]) for i in range(len(outline))]
+    lens = [math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in edges]
+    total, out = sum(lens), []
+    for i in range(n):
+        d, k = total * i / n, 0
+        while d > lens[k]:
+            d -= lens[k]; k += 1
+        (x1, y1), (x2, y2) = edges[k]
+        ex, ey = (x2 - x1) / lens[k], (y2 - y1) / lens[k]
+        x, y = x1 + ex * d, y1 + ey * d
+        r = math.hypot(x, y)
+        x, y = x - x / r * inset, y - y / r * inset
+        ang = round(math.degrees(math.atan2(-ex, ey)), 1)   # outward normal (outline runs counter-clockwise)
+        if abs(y) < 1:                                       # on the centreline: dead ahead or astern
+            ang = 0.0 if x > 0 else 180.0
+        assert inside((x, y), outline)
+        out.append({"angle": ang, "arc": 30, "id": f"SYS {i:02d}",
+                    "locations": [round(x, 1), round(y, 1)],
+                    "mount": "HIDDEN", "size": "SMALL", "type": "SYSTEM"})
+    return out
+
+
 def footprint(slot):
     """Rough radius a slot's art takes up (hardpoints are 20 px wide boxes)."""
     return 10 if slot[3] == "HARDPOINT" else TURRET_R[slot[2]]
@@ -232,6 +258,7 @@ class Design:
             slots.append({"angle": ang, "arc": 5, "id": sid,
                           "locations": [round(c, 1) for p in locs for c in p],
                           "mount": "HIDDEN", "size": "LARGE", "type": "LAUNCH_BAY"})
+        slots += system_slots(self.outline)
         ids = [s["id"] for s in slots]
         assert len(ids) == len(set(ids)), "duplicate slot id"
         reach = max(math.hypot(x, y) for x, y in self.outline)

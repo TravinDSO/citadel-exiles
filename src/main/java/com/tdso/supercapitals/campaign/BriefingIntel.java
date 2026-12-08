@@ -52,7 +52,7 @@ public class BriefingIntel extends BaseIntelPlugin {
 
         info.addSectionHeading("Restoration", Alignment.MID, pad);
         info.addPara("Restoration of the wormhole damage runs every day anywhere on Restoration duty, using supplies and needing at least %s heavy "
-                + "machinery as tools. Docked at a friendly or neutral market with a spaceport, work goes %s "
+                + "machinery as tools. Docked at a market with a spaceport that will have us (while marked by the Pale Wake, a shadow port), work goes %s "
                 + "faster and the complex systems can be fixed. Beside a planet nobody has claimed, the crews also work "
                 + "the planet for supplies and raw materials. Progress: Citadel Restoration.", sm, h,
                 "" + (int) RestorationScript.HEAVY_MACHINERY_REQUIRED, (int) RestorationScript.DOCK_RATE + "x");
@@ -73,7 +73,9 @@ public class BriefingIntel extends BaseIntelPlugin {
                 (int) CitadelOps.CHARGE_DAYS + " days", (int) CitadelOps.RANGE_MAX_LY + " light-years",
                 "" + Math.round(5 * CitadelOps.HYPER_BURN_MULT));
         info.addPara("Stranded in hyperspace? The drive also charges inside hyperspace storms, and either jump "
-                + "can be made from there. Storms can't push her off course.", sm);
+                + "can be made from there. Storms can't push her off course. Flying through hyperspace tops "
+                + "the drive up too: %s for every light-year.", sm, h,
+                Math.round(CitadelOps.PASSIVE_CHARGE_PER_LY * 100f) + "%");
         info.addPara("Hyperspace Jump: set a course on the map, then jump the charged drive into hyperspace at that "
                 + "destination. Safe within range; beyond it the odds are range / distance, and a failure falls "
                 + "short and damages her systems and the drive itself.", sm);
@@ -104,7 +106,7 @@ public class BriefingIntel extends BaseIntelPlugin {
         info.addPara("Every duty, Restoration included, works faster with more hands: full rate at minimum crew, "
                 + "down to %s short-handed, up to %s with every berth filled.", sm, h,
                 Math.round(CitadelOps.CREW_FACTOR_FLOOR * 100f) + "%", Math.round(CitadelOps.CREW_FACTOR_MAX * 100f) + "%");
-        info.addPara("Hire crew at any market: we are below minimum.", sm, Misc.getNegativeHighlightColor());
+        info.addPara("We are below minimum crew: hire more wherever anyone will deal with us.", sm, Misc.getNegativeHighlightColor());
     }
 
     public boolean shouldRemoveIntel() {

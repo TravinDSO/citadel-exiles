@@ -25,7 +25,7 @@ and expensive to bring back to full readiness.
 | Hull | 40,000 | **80,000** | "doesn't go down" |
 | Armor rating | 10,000 (ablative: counts as far less) | **2,500**, no ablative | Real armor. At 2,500 most hits do near the 15% floor, and the 1200 px hull has ~3× the armor cells |
 | Shield | none (phase-type slot) | **none** | Same trick as the Invictus: `PHASE` type with a non-phase defense |
-| Right-click defense | Canister Flak | **Canister Flak** | Battlestar flak barrage |
+| Right-click defense | Canister Flak | **Flak Barrage** (custom) | Battlestar flak barrage |
 | Ship system | Lidar Array | **Siege Drive** (v0.3.1; was Reserve Deployment) | One-direction burn. Must be the main system: see the crash note below |
 | Fighter bays | 0 (+Converted Hangar) | **16** | Launch pods on both flanks (v0.2: was 8). v0.4: bigger Citadel wings, **80 fighters** up |
 | Flux cap / diss | 30,000 / 500 | 50,000 / 1,800 | No shield, so flux is only for guns |
@@ -119,6 +119,23 @@ deploy**: the Burn Drive AI reads the ship's main system and failed to cast
 Reserve Deployment to a drive. v0.3.1 moves it to the main system slot and
 restores Canister Flak on right-click; Reserve Deployment is gone.
 
+**Flak Barrage** (`tdso_flak_barrage`, `TdsoFlakBarrageStats`) replaces Canister Flak on the right-click.
+Canister Flak fired one short burst in every direction; the Battlestar defense is a sustained,
+aimed wall of flak. Hold right-click: shells (`tdso_barrage_flak`, 120 frag) stream toward the cursor at 24 a second from the hidden `SYSTEM` slots on the
+side of the hull that faces it. Each shell bursts on a missile or fighter it passes, otherwise near
+the aim point (plus or minus 150), up to 1,400 out. Letting go stops it. It draws on a magazine of
+45 seconds of fire that refills in 60 while off; running dry locks it out for 8. An AI-flown Citadel
+fires it on its own at the nearest threat when 3+ hostile missiles or 6+ fighters are in range (`TdsoFlakBarrageAI`, aiType CUSTOM: the ship AI calls the right-click system's AI every frame and
+crashed on aiType NONE). It aims at the thickest knot of threats, re-picked every 0.25 s; on autopilot the
+AI aims, not the cursor. Shells are red-hot tracers so the stream reads apart from the gold flak turrets. Tuning: `tdso_flakBarrage` in settings.json.
+
+Flak only: the shells have collision class NONE and the script applies each burst by hand (full damage
+within 45, half to 85) to enemy missiles and fighters only, and knocks each enemy ballistic shell in the
+burst down at `shellKillChance` (0.5). Ships, shields, stations and the Citadel's own fighters are never hit.
+
+The slots come from `tools/build_hull.py` (`system_slots`): 16 per design, `SYS 00`-`SYS 15`, spaced
+evenly along the hull edge and facing out. Variants never list them.
+
 If braking feels slow, set `clampMaxSpeedAfter` to `true` in the `.system` file.
 
 ## The nuke — `tdso_nuke_launcher` (data-only)
@@ -184,6 +201,7 @@ log > Citadel Restoration:
 | Survey suite | field | 8 |
 | Drill hall | field | 6 |
 | Picket control | field | 6 |
+| Forward engagement deck | field | 10 |
 | Fighter bays 1-14 | field | 6 each |
 | Magazine Resupply | field | 15 |
 | Expanded missile racks | dock | 20 |
@@ -198,10 +216,10 @@ log > Citadel Restoration:
 - Field total is about 196 days (~980 supplies), the first 10 on the mining rig, then 18 on the jump drive; dock total 87 work days
   (the drive's last 12 plus 75) = 29 days docked.
 - **Utility systems** (`fuel_skimmer`, `scout_hangar`, `mining_rig`, `freighter_bay`, `survey_suite`, `drill_hall`,
-  `picket_control`; settings.json `tdso_wormholeTech.workDays`): outside the battle list, so only the start and a
+  `picket_control`, `forward_engagement`; settings.json `tdso_wormholeTech.workDays`): outside the battle list, so only the start and a
   terminal reboot break them. While offline (below half strength): no Fuel skimming duty, no Mining duty and no
   planet work during Restoration, no Launch Scout (a wing already out can still be recalled), no Trade Run, no
-  Survey prep, no Drills, no Picket Screen. Above half, skimming runs at the skimmer's strength. The
+  Survey prep, no Drills, no Picket Screen, no Forward Engagement. Above half, skimming runs at the skimmer's strength. The
   refining duties still dig ore on site, so a stranded start can always make supplies. Saves started before
   this version have no such jobs, so the systems count as online.
 
@@ -384,6 +402,10 @@ Run by `CitadelCampaignScript` whenever a Citadel is in the player fleet; state 
 - In hyperspace the drive charges (same 7 days) only while the fleet is in a storming cell of deep hyperspace
   (`HyperspaceTerrainPlugin.getCellAt(fleet, 0).isStorming()`); no need to hold still. Red Line and Hyperspace
   Jump can both be made from hyperspace. A collapsed emergency jump from hyperspace simply drops her at the fall-short point.
+- Passive charge: every light-year flown in hyperspace adds 5% of a full charge (`PASSIVE_CHARGE_PER_LY`),
+  on top of any normal charging, while the drive is online (strength > 0). Measured from
+  `getLocationInHyperspace()` frame to frame; a step over 0.5 LY (`PASSIVE_MAX_STEP_LY`) is a jump, not flight,
+  and earns nothing. 20 light-years of hyperspace travel fills the drive.
 - Storms can't push her: while she is in hyperspace the campaign script removes the storm's
   `HyperStormBoost` scripts from the fleet every frame. The storm's burn penalty still applies. Storm strikes
   do 40% of their usual CR and hull damage (`STORM_DAMAGE_MULT`): every member's `corona_resistance` stat gets
@@ -417,9 +439,40 @@ Run by `CitadelCampaignScript` whenever a Citadel is in the player fleet; state 
   proportion; below half it is offline, and neither jump nor charging works. Field crews can bring it back to 60%
   (`jumpDriveFieldCap`); past that only a dock repairs it.
 - **Repair order** (standard, before any Repair first pick): mining rig, jump drive, fuel skimmer, scout hangar,
-  Damage Control, freighter bay, survey suite, drill hall, picket control, fighter bays, Magazine, missile racks,
+  Damage Control, freighter bay, survey suite, drill hall, picket control, forward engagement deck, fighter bays, Magazine, missile racks,
   nukes, Siege Drive. Docked, the dock-only jobs still go first.
 - **Terminal reboot:** reclaiming the wreck knocks the jump drive and every utility system fully offline.
+
+### The Pale Wake (`campaign/Signature`, `SignatureIntel`)
+
+- Wormhole start only (`Restoration.isWormholeStart()`), until `tdso_signature_cleared` is set in persistent data
+  (`Signature.clear(why)`, for the future event that destroys the real source).
+- Lore: the rift left her reactor bleeding a broad low-band electromagnetic wake that matches the only thing found
+  in the logs of fringe colonies that went silent, which the navies call the Pale Wake. Every faction takes her for it.
+- Lock: at the start and every day, every faction listed on the Intel screen (not neutral, not derelict) is set
+  to -1 (Vengeful) toward the player, whatever raised it in between.
+- Shadow ports (`Signature.isShadowPort`): every free port, and every pirate or independent market. (A first
+  version also required stability <= 5, which shut nearly all of them.)
+  `Signature.welcomes(market)` = player-owned, or not hostile, or (marked and a shadow port). Used for dock repairs
+  (`RestorationScript.findDock`) and Trade Run markets. In person, rules.csv `tdsoShadowPortOpen` (MarketPostOpen,
+  condition `TdsoShadowPort`, score 90) sets `$tradeMode = OPEN` at a hostile shadow port, so the open market (and
+  its crew and marines) trades with her. Recent-raid commotion (`playerHostileTimeout`, score 100) and being sought
+  by patrols still close it. Personnel stock is vanilla's, which shrinks at bad reputation.
+- The briefing's first page warns of it; Intel > Fleet log > "Marked: the Pale Wake" has the story and the rules.
+
+### Forward Engagement (`tdso_forward_engagement`, `campaign/ForwardEngagement`)
+
+- Target: the player fleet's interaction target (click a fleet on the map), a live hostile fleet in the same
+  location within 4000 units (beyond both radii). Needs the forward engagement deck working; off while terminal.
+- Needs a fighter wing fitted in a working bay; the first such wing goes. Fighters have no burn, so the wing is
+  not a fleet: it is a drawn custom entity (`tdso_strike_wing`, `StrikeWingPlugin`: three of that wing's craft in a
+  V) that ForwardEngagement moves at burn 20 speed. No fleet AI, so it starts and joins no fight by itself, and
+  nothing can attack it.
+- On contact it pins the target: target max burn x0.15, the wing circling it, 3 days on the clock.
+- The player's battle with the target begins: the wing lands and fights from her bays (3-day turnaround).
+  Target gone or recalled: it flies back to the Citadel (lands at once if she has left the location).
+- Clock runs out: the wing is lost; 40 supplies and 25 days to replace.
+- The panel shows the wing's state; its button reads ENGAGE, or RECALL while out. Seven buttons go on two rows.
 
 ### Trade Run (`tdso_trade_run`)
 - `TradeRun` (state in sector persistent data `tdso_trade_run`), `TradeRunDialog`, `TradeRunIntel` (Fleet log).
@@ -487,7 +540,7 @@ yard work at a dock is unaffected. Duties needing a place also need the fleet to
 | Fuel skimming | gas or ice giant (within 800 of surface) or a star's charge band | — | richest source in reach (`CitadelOps.skimSourceHere`), x crew output, up to tank room: gas giant 30/day, ice giant 20; stars by type (`skimRate`): brown dwarf 8, red dwarf 10, orange 14, yellow 16, white 20, red giant 20, blue giant 24, blue supergiant 28, neutron 32, nebula 6, black hole 0 (doubled in v0.16) |
 | Readiness drills | anywhere | 4 supplies/day | +2% CR/day up to max (longer jump range) |
 | Fabrication | anywhere | 3 supplies + 1 heavy machinery per pack, pro-rata | 1 spare airframe pack per 3 days, max 10 |
-| Survey prep | beside a planet needing a full survey (radius + 400) | — | three stages in order, each cutting that cost by up to 50% (never below the game's 5 / crew 10): heavy machinery (5 days), supplies (7 days), crew (9 days); 21 days total at full readiness; progress kept per planet. The panel's duty section shows three bars (machinery, supplies, crew) whenever there's a survey target and the duty is Survey prep or its prep has begun: each bar's length is 1 - 0.5 x that stage's progress, so it lands exactly on the 50% tick when the stage is done; the number beside it is the game's real current cost (rounded to tens by the game, so it moves in steps and can end a little under or over half). The stage being worked has a soft pulsing orange border; a finished stage a solid green one. Since v0.13 no mining meanwhile: the fleet pays upkeep while it waits (before, it cut costs to the minimum and mined to break even) |
+| Survey prep | beside a planet needing a full survey (radius + 400) | — | three stages in order, each cutting that cost by up to 50% (never below the game's 5 / crew 10): supplies (7 days), heavy machinery (5 days), crew (9 days); 21 days total at full readiness; progress kept per planet. The panel's duty section shows three bars (supplies, machinery, crew) whenever there's a survey target and the duty is Survey prep or its prep has begun: each bar's length is 1 - 0.5 x that stage's progress, so it lands exactly on the 50% tick when the stage is done; the number beside it is the game's real current cost (rounded to tens by the game, so it moves in steps and can end a little under or over half). The stage being worked has a soft pulsing orange border; a finished stage a solid green one. Since v0.13 no mining meanwhile: the fleet pays upkeep while it waits (before, it cut costs to the minimum and mined to break even) |
 | Refining (supplies / heavy machinery) — v0.14 | anywhere, >= 20 heavy machinery | 0.25 heavy machinery/day while working | smelts up to 120 ore/day (2 ore -> 1 metal) and 20 rare ore/day (2 -> 1 rare metal), then makes up to 30 supplies/day (2 metals each) or 12 heavy machinery/day (2 metals + 0.25 rare metal each). Uses any ore/metals in the holds, mined or bought. Holding still at an ore site (belt/field/ring or minable planet), the crews also dig the site's ore and rare ore themselves (Mining's daily ore amounts, times crew output; no supplies or other goods; planetside accidents apply) and smelt it the same day. Never targets big asteroids (Mining only). Lights the panel's mine light. The duty light is orange while the crews dig at the site (holding still at an ore site with the tools, checked live), green while they work from the holds, red when stopped. Follows vanilla's Refining -> Heavy Industry chain; the labor adds value: 4 ore (~40 cr) -> 1 supply (~100 cr), 4 ore + 0.5 rare ore (~65 cr) -> 1 heavy machinery (~150 cr). Two menu entries, one per product |
 
 - **Asteroid mining** (`AsteroidMining`, Mining duty in a belt or field; rings have no asteroid entities):

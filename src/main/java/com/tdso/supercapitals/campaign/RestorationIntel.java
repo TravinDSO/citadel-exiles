@@ -87,7 +87,7 @@ public class RestorationIntel extends BaseIntelPlugin {
         info.addPara("In the field: anywhere, while Crew Duty is set to Restoration. Need %s heavy machinery as tools and use %s supplies a day.",
                 pad, h, "" + (int) RestorationScript.HEAVY_MACHINERY_REQUIRED,
                 "" + (int) RestorationScript.SUPPLIES_PER_WORK_DAY);
-        info.addPara("Docked: orbit a non-hostile market with a spaceport. Work goes %s faster for %s supplies a "
+        info.addPara("Docked: orbit a market with a spaceport that will have us (not hostile, or a shadow port while marked). Work goes %s faster for %s supplies a "
                 + "day, and no machinery is needed. Systems marked [dock] can only be repaired there.",
                 3f, h, (int) RestorationScript.DOCK_RATE + "x",
                 "" + (int) (RestorationScript.DOCK_SUPPLIES_PER_WORK_DAY * RestorationScript.DOCK_RATE));

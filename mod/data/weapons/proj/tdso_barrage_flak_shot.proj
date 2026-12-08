@@ -1,0 +1,20 @@
+{
+	"id":"tdso_barrage_flak_shot",
+	"specClass":"projectile",
+	"spawnType":"BALLISTIC",
+	# NONE: the shell itself hits nothing - not ships, shields, stations or the Citadel's own fighters.
+	# TdsoFlakBarrageStats fuses it near enemy missiles and fighters (or at its burst distance) and applies
+	# the burst by hand: damage to missiles and fighters, and a chance to knock enemy ballistic shells down.
+	"collisionClass":"NONE",
+	"collisionClassByFighter":"NONE",
+	"length":45.0,
+	"hitGlowRadius":70,
+	"width":7.0,
+	"fadeTime":0.2,
+	# Red-hot tracers so the barrage reads apart from the gold flak turrets.
+	"fringeColor":[255,70,30,255],
+	"coreColor":[255,230,180,255],
+	"textureScrollSpeed":64.0,
+	"pixelsPerTexel":5.0,
+	"bulletSprite":"graphics/missiles/shell_large_devastator.png",
+}

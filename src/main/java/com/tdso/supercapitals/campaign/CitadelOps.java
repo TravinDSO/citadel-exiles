@@ -53,6 +53,7 @@ public class CitadelOps {
     public static final String ABILITY_PICKET = "tdso_picket_screen";
     public static final String ABILITY_HYPER_JUMP = "tdso_hyper_jump";
     public static final String ABILITY_TRADE = "tdso_trade_run";
+    public static final String ABILITY_STRIKE = "tdso_forward_engagement";
 
     // Crew duties: the crews do one of these each day.
     public static final String DUTY_REPAIRS = "repairs";
@@ -123,6 +124,10 @@ public class CitadelOps {
     public static final float DROP_MIN = 0.25f;
     public static final float DROP_MAX = 0.85f;
     public static final float CHARGE_DAYS = 7f;
+    /** Passive charge: fraction of a full charge gained per light-year flown in hyperspace (drive online). */
+    public static final float PASSIVE_CHARGE_PER_LY = 0.05f;
+    /** A move longer than this in one frame is a jump (teleport), not flight, and earns no passive charge. */
+    public static final float PASSIVE_MAX_STEP_LY = 0.5f;
     /** How far beyond the corona's outer edge (or the star's surface) the charging band reaches. */
     public static final float CHARGE_BAND = 1500f;
     /** Max speed while charging: about burn 1. */
@@ -166,9 +171,26 @@ public class CitadelOps {
     public static final float MINING_PLANET_CREDITS_PER_TIER = 120f;
 
     public float jumpCharge = 0f;
+    /** Where the fleet was in hyperspace last frame, for passive charge by distance flown. */
+    public org.lwjgl.util.vector.Vector2f lastHyperLoc;
     public boolean chargeAnnounced = false;
     /** Highest quarter of charge already announced (1-3). */
     public int chargeQuarterAnnounced = 0;
+
+    /** Forward Engagement strike wing (ForwardEngagement): a drawn map entity, and the wing it carries. */
+    public com.fs.starfarer.api.campaign.SectorEntityToken strikeWing;
+    public String strikeWingId;
+    /** Unused since the wing replaced the frigate squadron; kept so saves made in between still load. */
+    public CampaignFleetAPI strikeFleet;
+    public CampaignFleetAPI strikeTarget;
+    public String strikeTargetName;
+    public boolean strikePinned = false;
+    public boolean strikeJoined = false;
+    public boolean strikeBattleSeen = false;
+    public boolean strikeReturning = false;
+    public float strikeHoldLeft = 0f;
+    public float strikeCooldown = 0f;
+    public int strikesLost = 0;
 
     public CampaignFleetAPI scoutFleet;
     public String scoutTargetId;
@@ -449,8 +471,8 @@ public class CitadelOps {
 
     /** Which stage survey prep is on after this many days of progress. */
     public static String surveyStage(float days) {
-        if (days < SURVEY_MACHINERY_DAYS) return "heavy machinery";
-        if (days < SURVEY_MACHINERY_DAYS + SURVEY_SUPPLIES_DAYS) return "supplies";
+        if (days < SURVEY_SUPPLIES_DAYS) return "supplies";
+        if (days < SURVEY_SUPPLIES_DAYS + SURVEY_MACHINERY_DAYS) return "heavy machinery";
         if (days < SURVEY_DAYS_TO_MIN) return "crew";
         return "done";
     }

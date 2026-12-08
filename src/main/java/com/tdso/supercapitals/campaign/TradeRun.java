@@ -97,12 +97,12 @@ public class TradeRun {
         return null;
     }
 
-    /** Markets the freighter can trade at: not hostile, not hidden, within range; nearest first. */
+    /** Markets the freighter can trade at: welcoming (not hostile, or a shadow port), not hidden, in range; nearest first. */
     public static List<MarketAPI> markets(CampaignFleetAPI player) {
         List<MarketAPI> out = new ArrayList<>();
         for (MarketAPI m : Global.getSector().getEconomy().getMarketsCopy()) {
             if (m.isHidden() || m.getPrimaryEntity() == null || m.getFaction() == null) continue;
-            if (m.getFaction().isHostileTo(Factions.PLAYER) && !m.isPlayerOwned()) continue;
+            if (!Signature.welcomes(m)) continue;
             if (m.getSize() < 3 && !m.isPlayerOwned()) continue;
             if (distanceLY(player, m) > RANGE_LY) continue;
             out.add(m);

@@ -119,7 +119,8 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
             new Button("SCOUT", CitadelOps.ABILITY_SCOUT),
             new Button("TRADE", CitadelOps.ABILITY_TRADE),
             new Button("DUTY", CitadelOps.ABILITY_DUTY),
-            new Button("PICKET", CitadelOps.ABILITY_PICKET)};
+            new Button("PICKET", CitadelOps.ABILITY_PICKET),
+            new Button("ENGAGE", CitadelOps.ABILITY_STRIKE)};
 
     private String shipName = "";
     private float chargeFrac;
@@ -140,6 +141,7 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
     private String repairNext = "";
     private boolean repairsPending;
     private String scoutLine = "";
+    private String strikeLine = "";
     private String tradeLine = "";
     private boolean tradeBad;
     private boolean terminal;
@@ -247,6 +249,7 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
         else if (ops.isScoutOut()) scoutLine = "Scout wing: out surveying";
         else if (ops.scoutCooldown > 0f) scoutLine = "Scout wing: ready in " + (int) Math.ceil(ops.scoutCooldown) + " days";
         else scoutLine = "";
+        strikeLine = com.tdso.supercapitals.campaign.ForwardEngagement.statusLine(ops);
         com.tdso.supercapitals.campaign.TradeRun run = com.tdso.supercapitals.campaign.TradeRun.get();
         if (run.thief != null) {
             tradeLine = "Freighter cargo stolen by " + run.thiefName + ": beat them to get it back";
@@ -285,15 +288,28 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
         buttons[3].hint = tb == null ? "Send the freighter to sell cargo at a friendly market, at base price. It can "
                 + "be robbed on the way." : "Trade run: " + tb;
         buttons[4].hint = "Choose the crews' duty, and which repair comes first.";
+        {
+            com.fs.starfarer.api.campaign.CampaignFleetAPI ft = com.tdso.supercapitals.campaign.ForwardEngagement.target(fleet);
+            String fb = com.tdso.supercapitals.campaign.ForwardEngagement.blocker(fleet);
+            boolean out = com.tdso.supercapitals.campaign.ForwardEngagement.isOut(ops);
+            buttons[6].label = out ? "RECALL" : "ENGAGE";
+            buttons[6].hint = out ? (buttons[6].usable ? com.tdso.supercapitals.campaign.ForwardEngagement.statusLine(ops)
+                    + ". Click to recall it." : "Strike wing: on its way back.")
+                    : fb == null ? "Launch a " + com.tdso.supercapitals.campaign.ForwardEngagement.wingName(
+                    com.tdso.supercapitals.campaign.ForwardEngagement.readyWing(fleet)) + " wing at " + ft.getName() + ": it pins them for "
+                    + (int) com.tdso.supercapitals.campaign.ForwardEngagement.HOLD_DAYS + " days. You'd reach them in about "
+                    + String.format("%.1f", com.tdso.supercapitals.campaign.ForwardEngagement.citadelEta(fleet, ft))
+                    + " days. Engage in time or it is lost." : "Forward engagement: " + fb;
+        }
         buttons[5].hint = buttons[5].active ? "Picket screen is up: longer sensor range. Click to recall."
                 : CitadelOps.sysStrength(fleet, Restoration.PICKET_CONTROL) <= 0f
                 ? "Picket screen: picket control is offline, repair it under Restoration."
                 : "Fighters patrol around the fleet while it holds position: longer sensor range.";
     }
 
-    // Survey prep bars: machinery, supplies, crew. Shown in the duty section while there is a survey target
+    // Survey prep bars: supplies, machinery, crew. Shown in the duty section while there is a survey target
     // and the crews are on Survey prep (or its prep has begun).
-    private static final String[] SURVEY_NAMES = {"Machinery", "Supplies", "Crew"};
+    private static final String[] SURVEY_NAMES = {"Supplies", "Machinery", "Crew"};
     private boolean showSurvey = false;
     private final float[] surveyStage = new float[3];   // 0..1 progress of each stage
     private final float[] surveyFill = new float[3];    // bar length: cost now / cost when prep began
@@ -306,16 +322,16 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
         showSurvey = p != null && (CitadelOps.DUTY_SURVEY.equals(duty) || days > 0f);
         if (!showSurvey) return;
         float m = CitadelOps.SURVEY_MACHINERY_DAYS, s = CitadelOps.SURVEY_SUPPLIES_DAYS, c = CitadelOps.SURVEY_CREW_DAYS;
-        surveyStage[0] = CitadelOps.stageFraction(days, 0f, m);
-        surveyStage[1] = CitadelOps.stageFraction(days, m, s);
-        surveyStage[2] = CitadelOps.stageFraction(days, m + s, c);
+        surveyStage[0] = CitadelOps.stageFraction(days, 0f, s);
+        surveyStage[1] = CitadelOps.stageFraction(days, s, m);
+        surveyStage[2] = CitadelOps.stageFraction(days, s + m, c);
         long now = System.currentTimeMillis();
         if (!p.getId().equals(surveyFor) || now - surveyAt > 500L) {
             surveyFor = p.getId();
             surveyAt = now;
             int[] cost = com.tdso.supercapitals.campaign.CrewDuties.surveyCostNow(fleet, p);
-            // cost order there: supplies, machinery, crew; bars: machinery, supplies, crew
-            int[] order = {1, 0, 2};
+            // cost order there: supplies, machinery, crew; bars in the same order
+            int[] order = {0, 1, 2};
             for (int i = 0; i < 3; i++) surveyNow[i] = cost == null ? 0 : cost[order[i]];
         }
         // The bar follows the stage, landing exactly on the 50% mark when it's done. The game rounds survey
@@ -404,7 +420,8 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
                 + damaged + " to repair).";
         else if (dock.state == HERE) dock.hint = "Docked at " + market.getName()
                 + ": dock repairs are available, but every Wormhole Tech system is online.";
-        else dock.hint = "Orbit a non-hostile market with a spaceport: repairs run "
+        else dock.hint = "Orbit a market with a spaceport that will have us (" + (com.tdso.supercapitals.campaign.Signature.active()
+                ? "a shadow port: a free port, or a pirate or independent station" : "not hostile") + "): repairs run "
                 + (int) RestorationScript.DOCK_RATE + "x faster, and the dock-only systems can be repaired.";
     }
 
@@ -796,6 +813,10 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
                 text("scout", scoutLine, tiny, gray, left + PAD, y, inner);
                 y -= measure("scout", scoutLine, tiny, inner) + 4f;
             }
+            if (!strikeLine.isEmpty()) {
+                text("strike", strikeLine, tiny, strikeLine.contains("pinning") ? hl : gray, left + PAD, y, inner);
+                y -= measure("strike", strikeLine, tiny, inner) + 4f;
+            }
             if (!tradeLine.isEmpty()) {
                 text("trade", tradeLine, tiny, tradeBad ? bad : gray, left + PAD, y, inner);
                 y -= measure("trade", tradeLine, tiny, inner) + 4f;
@@ -804,11 +825,14 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
             // buttons
             y -= 4f;
             float gap = 4f;
-            float bw = (inner - gap * (buttons.length - 1)) / buttons.length;
+            // Up to 6 buttons on one row; more go on two rows.
+            int perRow = buttons.length > 6 ? (buttons.length + 1) / 2 : buttons.length;
+            float bw = (inner - gap * (perRow - 1)) / perRow;
             for (int i = 0; i < buttons.length; i++) {
                 final Button b = buttons[i];
-                b.x = left + PAD + i * (bw + gap);
-                b.y = y - BUTTON_H;
+                int col = i % perRow, row = i / perRow;
+                b.x = left + PAD + col * (bw + gap);
+                b.y = y - BUTTON_H - row * (BUTTON_H + gap);
                 b.w = bw;
                 b.h = BUTTON_H;
                 final boolean hov = b == hover;
@@ -819,7 +843,8 @@ public class CitadelPanel implements CampaignUIRenderingListener, CampaignInputL
                 float tw = probe.computeTextWidth(b.label);
                 text("btn" + i, b.label, tiny, tc, b.x + (bw - tw) / 2f, b.y + BUTTON_H - 6f, bw);
             }
-            y -= BUTTON_H + 4f;
+            int rows = (buttons.length + perRow - 1) / perRow;
+            y -= rows * BUTTON_H + (rows - 1) * gap + 4f;
 
             // hover hint: a button, or a light
             Light hoverLight = lightAt(mx, my);

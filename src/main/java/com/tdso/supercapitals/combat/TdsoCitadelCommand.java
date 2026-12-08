@@ -99,8 +99,9 @@ public class TdsoCitadelCommand extends BaseHullMod {
                 (int) TdsoMagazineResupply.INTERVAL + " seconds");
         t.addPara("- Two nuclear torpedo tubes, fired by hand. Each reloads one torpedo every %s.", sm, h,
                 "90 seconds");
-        t.addPara("- Flak batteries shoot down missiles and fighters on their own. Right-click fires "
-                + "Canister Flak.", sm);
+        t.addPara("- Flak batteries shoot down missiles and fighters on their own. Hold right-click for a "
+                + "Flak Barrage: a sustained stream of flak toward the cursor, from a magazine that refills "
+                + "while it rests.", sm);
         t.addPara("- Siege Drive (ship system): after a %s wind-up, a straight-line surge forward for %s. No "
                 + "turning while it runs; brakes hard afterwards; %s to recover.", sm, h,
                 "5 second", "20 seconds", "40 seconds");

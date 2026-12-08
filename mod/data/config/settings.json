@@ -3,6 +3,27 @@
 	"plugins":{
 		"tdso_scuttlePlugin":"com.tdso.supercapitals.combat.TdsoScuttlePlugin",
 	},
+	# Combat camera: zoom out further than vanilla (2.0) so the Citadel and its weapon ranges fit on screen.
+	"maxCombatZoom":3.0,
+	# Flak Barrage (right-click). Hold the button: shells stream toward the cursor and burst around it,
+	# a wall of flak against missiles and fighters. range: farthest burst. shellsPerSecond: fire rate.
+	# spread: aim scatter in degrees. burstJitter: how far before or past the aim point shells burst.
+	# magazineSeconds: seconds of continuous fire when full; refillSeconds: empty to full while off;
+	# emptyCooldown: lockout after running dry. aiMissiles / aiFighters: hostile missiles or fighters in
+	# range that make an AI-flown Citadel open fire. shellKillChance: odds each burst knocks down each enemy
+	# ballistic shell inside it. Flak never damages ships, shields or stations.
+	"tdso_flakBarrage":{
+		"range":1400,
+		"shellsPerSecond":24,
+		"spread":5,
+		"burstJitter":110,
+		"magazineSeconds":45,
+		"refillSeconds":60,
+		"emptyCooldown":8,
+		"aiMissiles":3,
+		"aiFighters":6,
+		"shellKillChance":0.5,
+	},
 	# Key that arms (press twice) and aborts (press once) the scuttle. LWJGL key code; 37 is K.
 	"tdso_scuttleKey":37,
 	# Citadel status panel on the campaign screen. hideAbilityButtons: the panel's buttons replace the
@@ -42,6 +63,7 @@
 			"survey_suite":8,
 			"drill_hall":6,
 			"picket_control":6,
+			"forward_engagement":10,
 		},
 		# Severity = hullWeight x hull lost + armorWeight x armor lost (fractions of max, capped at 1).
 		"hullWeight":0.6,

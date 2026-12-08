@@ -1,0 +1,15 @@
+{
+	"id":"tdso_flak_barrage",
+	"type":"STAT_MOD",
+	# Needs a real AI: the ship AI calls the right-click system's AI every frame (aiType NONE crashes).
+	"aiType":"CUSTOM",
+	"aiScript":"com.tdso.supercapitals.combat.TdsoFlakBarrageAI",
+
+	# Hold right-click: fires a sustained flak barrage toward the cursor from the hull's SYSTEM slots,
+	# drawing on a magazine that refills while it is off. Tuning: tdso_flakBarrage in settings.json.
+	"statsScript":"com.tdso.supercapitals.combat.TdsoFlakBarrageStats",
+	"runScriptWhileIdle":true,	# the script refills the magazine and bursts shells still in flight
+
+	"useSound":"system_canister_flak_fire",
+	"outOfUsesSound":"gun_out_of_ammo",
+}

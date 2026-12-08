@@ -46,6 +46,7 @@ public class Restoration {
     public static final String SURVEY_SUITE = "survey_suite";
     public static final String DRILL_HALL = "drill_hall";
     public static final String PICKET_CONTROL = "picket_control";
+    public static final String FORWARD_DECK = "forward_engagement";
     public static final String BAY_PREFIX = "bay_";
 
     /**
@@ -107,6 +108,7 @@ public class Restoration {
     public static final Sys SYS_SURVEY_SUITE = new Sys(SURVEY_SUITE, "Survey suite", false, 8f, 0f);
     public static final Sys SYS_DRILL_HALL = new Sys(DRILL_HALL, "Drill hall", false, 6f, 0f);
     public static final Sys SYS_PICKET_CONTROL = new Sys(PICKET_CONTROL, "Picket control", false, 6f, 0f);
+    public static final Sys SYS_FORWARD_DECK = new Sys(FORWARD_DECK, "Forward engagement deck", false, 10f, 0f);
 
     /** Field crews can bring the dock-only jump drive this far (a fraction); a dock does the rest. */
     public static float jumpDriveFieldCap() {
@@ -171,6 +173,7 @@ public class Restoration {
         r.jobs.add(newJob(SYS_SURVEY_SUITE, 0));
         r.jobs.add(newJob(SYS_DRILL_HALL, 0));
         r.jobs.add(newJob(SYS_PICKET_CONTROL, 0));
+        r.jobs.add(newJob(SYS_FORWARD_DECK, 0));
         for (int i = 1; i <= offlineBays; i++) r.jobs.add(newJob(SYS_BAY, i));
         r.jobs.add(newJob(SYS_MAGAZINE, 0));
         r.jobs.add(newJob(SYS_MISSILE_RACKS, 0));
@@ -183,7 +186,7 @@ public class Restoration {
 
     /** The utility systems (outside battle damage), in the standard repair order. */
     public static final Sys[] UTILITIES = {SYS_MINING_RIG, SYS_FUEL_SKIMMER, SYS_SCOUT_HANGAR, SYS_FREIGHTER_BAY,
-            SYS_SURVEY_SUITE, SYS_DRILL_HALL, SYS_PICKET_CONTROL};
+            SYS_SURVEY_SUITE, SYS_DRILL_HALL, SYS_PICKET_CONTROL, SYS_FORWARD_DECK};
 
     /** A terminal reboot: the jump drive and every utility system knocked fully offline. */
     public static Restoration breakForTerminal(FleetMemberAPI member) {
@@ -395,6 +398,7 @@ public class Restoration {
         if (SURVEY_SUITE.equals(id)) return 20;
         if (DRILL_HALL.equals(id)) return 30;
         if (PICKET_CONTROL.equals(id)) return 40;
+        if (FORWARD_DECK.equals(id)) return 45;
         if (MAGAZINE.equals(id)) return 200;
         if (MISSILE_RACKS.equals(id)) return 300;
         if (NUKES.equals(id)) return 400;

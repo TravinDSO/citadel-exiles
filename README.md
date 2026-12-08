@@ -33,14 +33,16 @@ progress breaks that save.
 - **New game:** pick the start *"A stranded commander. A wounded battle carrier. A wormhole that went
   wrong."* (hard). Pick one of four designs (Keep, Spearhead, Monolith or Asteroid). She is thrown out of a
   rift barely alive and short of crew, with nothing else in the fleet, 100 supplies and dry tanks. Her jump
-  drive, fuel skimmer, scout hangar, mining rig, freighter bay, survey suite, drill hall and picket control are
-  broken too: repair them before using them.
+  drive, fuel skimmer, scout hangar, mining rig, freighter bay, survey suite, drill hall, picket control and
+  forward engagement deck are broken too: repair them before using them. And every faction is hostile: since
+  the rift, her reactor bleeds the signature of the Pale Wake, the unknown killer of fringe colonies, and only
+  shadow ports (free ports, lawless pirate or independent stations) will deal with her.
 - **Mission:** *Citadel Trial* in the Missions menu, to try her in combat.
 
 ## Features
 
 ### In combat
-- **No shield, heavy armor:** 80,000 hull and 2,500 armor. Canister Flak on the right-click.
+- **No shield, heavy armor:** 80,000 hull and 2,500 armor. Hold right-click for a Flak Barrage: a sustained wall of flak wherever you aim.
 - **16 fighter bays** with enlarged Citadel wings: about 80 fighters in the air.
 - **Flak batteries** (20 medium turrets) and **nuclear torpedo tubes** in the nose. The nukes have a big
   blast that hits your own ships too.
@@ -57,6 +59,9 @@ progress breaks that save.
   key, set `tdso_scuttleKey` (an LWJGL key code) in `data/config/settings.json`.
 
 ### In the campaign
+- **Forward Engagement:** click a hostile fleet, then ENGAGE: one of her own fighter wings races out and pins it for
+  up to 3 days so the slow Citadel can catch it, then rejoins her air group for the fight. Engage in time, or the
+  wing is lost.
 - **Citadel status panel:** one place for the jump drive, crew duty, repairs and the scout, with lights that
   show what she can do where she is, and buttons for all her abilities. Jumps tear open a rift like the opening.
 - **Red Line Jump:** charge the drive beside a star for a week, then jump straight to a system 6-10

@@ -361,7 +361,7 @@ public final class CrewDuties {
 
     /**
      * Survey prep lowers what a survey of the planet the fleet is beside will cost, in three stages:
-     * heavy machinery first, then supplies, then crew, each by up to SURVEY_PREP_CUT. Machinery and
+     * supplies first, then heavy machinery, then crew, each by up to SURVEY_PREP_CUT. Machinery and
      * supplies go through the game's own survey-cost reduction (applied by the Citadel Command hullmod;
      * the game never goes below 5). Crew has no such reduction, so it goes through the fleet's survey-cost
      * multiplier, which the campaign script applies each frame.
@@ -373,8 +373,8 @@ public final class CrewDuties {
         float hm = 0f;
         float crewMult = 1f;
         if (p != null && days > 0f) {
-            float fHm = CitadelOps.stageFraction(days, 0f, CitadelOps.SURVEY_MACHINERY_DAYS);
-            float fSup = CitadelOps.stageFraction(days, CitadelOps.SURVEY_MACHINERY_DAYS, CitadelOps.SURVEY_SUPPLIES_DAYS);
+            float fSup = CitadelOps.stageFraction(days, 0f, CitadelOps.SURVEY_SUPPLIES_DAYS);
+            float fHm = CitadelOps.stageFraction(days, CitadelOps.SURVEY_SUPPLIES_DAYS, CitadelOps.SURVEY_MACHINERY_DAYS);
             float fCrew = CitadelOps.stageFraction(days, CitadelOps.SURVEY_MACHINERY_DAYS + CitadelOps.SURVEY_SUPPLIES_DAYS,
                     CitadelOps.SURVEY_CREW_DAYS);
             try {

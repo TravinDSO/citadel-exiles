@@ -28,4 +28,18 @@
 		"layers":[ABOVE],
 		"pluginClass":"com.tdso.supercapitals.campaign.arrival.AlarmLightsPlugin",
 	},
+
+	# Forward Engagement: one of the Citadel's fighter wings out on the map (drawn by the plugin).
+	"tdso_strike_wing":{
+		"defaultName":"Citadel Strike Wing",
+		"defaultRadius":12,
+		"showInCampaign":true,
+		"showIconOnMap":false,
+		"showNameOnMap":false,
+		"renderCircleIndicator":false,
+		"interactable":false,
+		"tags":["non_clickable", "no_entity_tooltip"],
+		"layers":[FLEETS],
+		"pluginClass":"com.tdso.supercapitals.campaign.StrikeWingPlugin",
+	},
 }

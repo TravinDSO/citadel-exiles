@@ -37,3 +37,6 @@ NGCSetStartingLocation Corvus -2500 3000
 NGCAddStandardStartingScript
 TdsoWormholeStartCMD
 NGCDone",,,
+tdsoShadowPortOpen,MarketPostOpen,"$hasMarket
+TdsoShadowPort score:90","$tradeMode = OPEN 0
+FireBest MarketPostDock","Nobody here asks about your signature. This is a shadow port: as long as your credits are good, the dockmasters wave you in, and the hiring halls and the open market will deal with you.",,"Pale Wake: hostile shadow ports (free ports, lawless pirate or independent markets) still trade with the Citadel. Score 90: recent-raid commotion (100) still closes them."

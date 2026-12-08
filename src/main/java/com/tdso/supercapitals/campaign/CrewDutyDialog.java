@@ -225,9 +225,9 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
         if (CitadelOps.DUTY_REFINE_MACHINERY.equals(d)) return Refinery.details(true);
         if (CitadelOps.DUTY_SURVEY.equals(d)) {
             return "Hold position beside a planet that still needs a full survey. The crews cut what the survey "
-                    + "needs by up to " + Math.round(CitadelOps.SURVEY_PREP_CUT * 100f) + "% in three stages: heavy "
-                    + "machinery (" + (int) CitadelOps.SURVEY_MACHINERY_DAYS + " days), then supplies ("
-                    + (int) CitadelOps.SURVEY_SUPPLIES_DAYS + " days), then crew (" + (int) CitadelOps.SURVEY_CREW_DAYS
+                    + "needs by up to " + Math.round(CitadelOps.SURVEY_PREP_CUT * 100f) + "% in three stages: supplies ("
+                    + (int) CitadelOps.SURVEY_SUPPLIES_DAYS + " days), then heavy machinery ("
+                    + (int) CitadelOps.SURVEY_MACHINERY_DAYS + " days), then crew (" + (int) CitadelOps.SURVEY_CREW_DAYS
                     + " days). Those are days "
                     + "at full fleet readiness: a fleet below its maximum combat readiness works slower, down to "
                     + Math.round(1f / CitadelOps.SURVEY_MIN_SPEED) + " times as long. Progress is kept per planet. The fleet pays its "
