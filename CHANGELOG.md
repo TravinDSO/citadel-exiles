@@ -2,7 +2,7 @@
 
 [DESIGN.md](DESIGN.md) has the details and numbers for every version.
 
-## Unreleased
+## 0.16.0
 - **Passive jump drive charge.** Every light-year the Citadel flies through hyperspace adds 5% charge, on top of
   the usual charging, while the drive is online. Twenty light-years of travel fills it. Jumps themselves don't count.
 - **Flak Barrage replaces Canister Flak on the right-click.** Hold the button and the Citadel pours flak toward

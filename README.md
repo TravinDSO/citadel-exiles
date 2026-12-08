@@ -36,17 +36,24 @@ progress breaks that save.
   drive, fuel skimmer, scout hangar, mining rig, freighter bay, survey suite, drill hall, picket control and
   forward engagement deck are broken too: repair them before using them. And every faction is hostile: since
   the rift, her reactor bleeds the signature of the Pale Wake, the unknown killer of fringe colonies, and only
-  shadow ports (free ports, lawless pirate or independent stations) will deal with her.
+  shadow ports (free ports, and pirate or independent stations) will deal with her.
 - **Mission:** *Citadel Trial* in the Missions menu, to try her in combat.
 
 ## Features
 
 ### In combat
-- **No shield, heavy armor:** 80,000 hull and 2,500 armor. Hold right-click for a Flak Barrage: a sustained wall of flak wherever you aim.
+- **No shield, heavy armor:** 80,000 hull and 2,500 armor.
+- **Flak Barrage (right-click):** hold the button and she pours red flak toward the cursor, 24 shells a second
+  bursting around the aim point up to 1,400 out, until you let go. It's pure flak: bursts shred missiles and
+  fighters and can knock enemy ballistic shells out of the sky, but never touch ships, shields, stations or your
+  own fighters. A 45-second magazine refills while it rests. Flown by the AI (or on autopilot), she fires it
+  herself when missiles or fighters close in. Tuning: `tdso_flakBarrage` in `data/config/settings.json`.
 - **16 fighter bays** with enlarged Citadel wings: about 80 fighters in the air.
 - **Flak batteries** (20 medium turrets) and **nuclear torpedo tubes** in the nose. The nukes have a big
   blast that hits your own ships too.
 - **Siege Drive** ship system: a one-way burn.
+- **Wider combat zoom:** zoom out to 3.0 (vanilla stops at 2.0) so all of her and her weapon ranges fit on
+  screen.
 - **Damage control and magazine resupply:** armor and hull patch themselves up to a cap during the fight,
   and the missile launchers slowly rearm.
 - **Wormhole Tech:** heavy battle damage can damage or knock out her special systems, even mid-fight
@@ -59,6 +66,10 @@ progress breaks that save.
   key, set `tdso_scuttleKey` (an LWJGL key code) in `data/config/settings.json`.
 
 ### In the campaign
+- **Marked by the Pale Wake (wormhole start):** every faction is hostile and stays that way until the real
+  source of the Pale Wake is found and destroyed. Shadow ports (every free port, pirate and independent market)
+  still let her dock for repairs, take Trade Runs, and open their market in person to trade and hire crew.
+  Intel > Fleet log > *Marked: the Pale Wake* has the details.
 - **Forward Engagement:** click a hostile fleet, then ENGAGE: one of her own fighter wings races out and pins it for
   up to 3 days so the slow Citadel can catch it, then rejoins her air group for the fight. Engage in time, or the
   wing is lost.
@@ -66,10 +77,11 @@ progress breaks that save.
   show what she can do where she is, and buttons for all her abilities. Jumps tear open a rift like the opening.
 - **Red Line Jump:** charge the drive beside a star for a week, then jump straight to a system 6-10
   light-years away. Emergency jumps from a partial charge can fall short. She crawls in hyperspace, but storms can't
-  push her, and the drive charges inside a storm so she can jump out.
+  push her, and the drive charges inside a storm so she can jump out. Flying through hyperspace charges it
+  too: 5% for every light-year.
 - **Hyperspace Jump:** jump into hyperspace at the course set on the map. Beyond the drive's range it's a
   gamble: a failed jump falls short and tears through her systems and the drive itself.
-- **Trade Run:** send a freighter to sell cargo at base price at a friendly market. It can be robbed; hunt down
+- **Trade Run:** send a freighter to sell cargo at base price at a friendly market or shadow port. It can be robbed; hunt down
   the thieves to get the cargo back.
 - **Launch Scout:** send her scout wing to survey a nearby system and file a report, or to sweep the system
   you're in, marking salvage and structures and uncovering hidden ones (it runs home if chased).
