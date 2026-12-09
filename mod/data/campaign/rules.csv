@@ -40,3 +40,13 @@ NGCDone",,,
 tdsoShadowPortOpen,MarketPostOpen,"$hasMarket
 TdsoShadowPort score:90","$tradeMode = OPEN 0
 FireBest MarketPostDock","Nobody here asks about your signature. This is a shadow port: as long as your credits are good, the dockmasters wave you in, and the hiring halls and the open market will deal with you.",,"Pale Wake: hostile shadow ports (free ports, lawless pirate or independent markets) still trade with the Citadel. Score 90: recent-raid commotion (100) still closes them."
+tdsoWakePurgeOpt,PopulateOptions,TdsoWake infected,,,"20:tdsoWakePurge:Purge the spores from orbit",The Pale Wake: an infected planet.
+tdsoWakePurgeSel,DialogOptionSelected,$option == tdsoWakePurge,TdsoWake purgeMenu,,,
+tdsoWakePurgeGo,DialogOptionSelected,$option == tdsoWakePurgeGo,TdsoWake purgeStart,,,
+tdsoWakeBack,DialogOptionSelected,$option == tdsoWakeBack,FireAll PopulateOptions,,,
+tdsoWakeLeave,DialogOptionSelected,$option == tdsoWakeLeave,DismissDialog,,,
+tdsoWakeBeaconOpt,Stable_AddBuildOptions,TdsoWake canInstall,,,"21:tdsoWakeBeacon:Install a Wake Beacon here",The Pale Wake: a free stable location and a beacon in the hold. Stable locations fire Stable_AddBuildOptions (not PopulateOptions).
+tdsoWakeBeaconStar,OpenInteractionDialog,"$tag:star score:1001
+TdsoWake canInstall","ShowDefaultVisual",Your $shipOrFleet approaches $entityName. The system has no free stable location: a Wake Beacon can hold a wide orbit around the star instead.,"21:tdsoWakeBeacon:Install a Wake Beacon here
+100:tdsoWakeLeave:Leave","The Pale Wake: a star in a system with no free stable location, and a beacon in the hold. Beats vanilla surveyStar (score 1000) only when a beacon can go here."
+tdsoWakeBeaconSel,DialogOptionSelected,$option == tdsoWakeBeacon,TdsoWake install,,,

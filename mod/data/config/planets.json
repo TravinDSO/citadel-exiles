@@ -1,0 +1,21 @@
+{
+	# Citadel Exiles / the Pale Wake: a star drained by the spores. Black, veined with pale green.
+	"tdso_darkstar":{
+		"name":"Darkstar",
+		"tilt":-8,
+		"pitch":0,
+		"rotation":-2,
+		"planetColor":[255,255,255,255],
+		"atmosphereThickness":0.12,
+		"atmosphereThicknessMin":14,
+		"atmosphereColor":[110,220,110,150],
+		"texture":"graphics/planets/tdso_darkstar.jpg",
+		"icon":"graphics/warroom/icon_star.png",
+		"iconColor":[90,200,100,255],
+		"isStar":true,
+		"lightPosition":[0,0,8],
+		"starCoronaSprite":"graphics/fx/star_halo.png",
+		"starCoronaColor":[70,190,90,55],
+		"starCoronaSizeMult":2.6,
+	},
+}

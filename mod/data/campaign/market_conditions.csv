@@ -1,0 +1,2 @@
+name,id,tags,planetary,decivRemove,script,desc,icon,order
+Spore Blight,tdso_spore_blight,,,,com.tdso.supercapitals.campaign.wake.SporeBlight,"Pale spore mats spread across the surface, choking crops, fouling machinery and seeping into habitats. Every week the haze is thicker.",graphics/icons/markets/xenoplague.png,112

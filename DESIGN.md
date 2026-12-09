@@ -446,7 +446,8 @@ Run by `CitadelCampaignScript` whenever a Citadel is in the player fleet; state 
 ### The Pale Wake (`campaign/Signature`, `SignatureIntel`)
 
 - Wormhole start only (`Restoration.isWormholeStart()`), until `tdso_signature_cleared` is set in persistent data
-  (`Signature.clear(why)`, for the future event that destroys the real source).
+  (`Signature.clear(why)`, for the future event that destroys the real source). The planned source, the spore
+  organism, is in [docs/PALE_WAKE_CONCEPT.md](docs/PALE_WAKE_CONCEPT.md).
 - Lore: the rift left her reactor bleeding a broad low-band electromagnetic wake that matches the only thing found
   in the logs of fringe colonies that went silent, which the navies call the Pale Wake. Every faction takes her for it.
 - Lock: at the start and every day, every faction listed on the Intel screen (not neutral, not derelict) is set
