@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citadel Exiles: a Starsector mod</title>
+<meta name="description" content="Citadel Exiles is a Starsector mod that adds the Citadel-class battle carrier: a 1.5 km flying fortress with no shield, 80,000 hull and 16 fighter bays, and a whole campaign built around owning her.">
+<meta property="og:title" content="Citadel Exiles: a Starsector mod">
+<meta property="og:description" content="One ship. 80,000 hull. No shield. Stranded far from home.">
+<meta property="og:type" content="website">
+<!-- IMAGES: every image on this page loads from the GitHub repo, not from the site host.
+     Base URL: https://raw.githubusercontent.com/TravinDSO/citadel-exiles/main/
+     Ship sprites come straight from mod/graphics/ships/. Screenshots go in site/screenshots/. -->
+<meta property="og:image" content="https://raw.githubusercontent.com/TravinDSO/citadel-exiles/main/mod/graphics/ships/tdso_citadel/tdso_citadel.png">
+<link rel="icon" href="https://raw.githubusercontent.com/TravinDSO/citadel-exiles/main/mod/graphics/ships/tdso_citadel_spearhead/tdso_citadel_spearhead.png">
+<style>
+  :root {
+    --bg: #0c0e12;
+    --bg-2: #13161c;
+    --panel: #181c23;
+    --line: #2a303b;
+    --line-hi: #3a4250;
+    --text: #d8d4cc;
+    --muted: #8c8a85;
+    --rust: #d0803a;
+    --rust-hi: #f0a050;
+    --alert: #c8402e;
+    --ok: #6aa36a;
+    --mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", "Menlo", monospace;
+    --head: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+    --body: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background:
+      linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px) 0 0 / 100% 4px,
+      radial-gradient(ellipse at 50% -10%, #1c2230 0%, var(--bg) 60%) fixed;
+    background-color: var(--bg);
+    color: var(--text);
+    font: 17px/1.6 var(--body);
+  }
+  a { color: var(--rust-hi); }
+  a:hover { color: #ffc07a; }
+  img { max-width: 100%; display: block; }
+  .wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(12,14,18,0.92);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(6px);
+  }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; }
+  .brand { font: 600 15px/1 var(--head); letter-spacing: 0.22em; text-transform: uppercase; color: var(--text); text-decoration: none; }
+  .brand span { color: var(--rust); }
+  .top nav { display: flex; gap: 22px; }
+  .top nav a { font: 13px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-decoration: none; }
+  .top nav a:hover { color: var(--rust-hi); }
+  @media (max-width: 760px) { .top nav { display: none; } }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); }
+  .hero .wrap { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: center; min-height: 560px; padding-block: 56px; }
+  .tag {
+    display: inline-block; font: 12px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--rust); border: 1px solid var(--rust); padding: 6px 10px; margin-bottom: 22px;
+  }
+  .tag b { color: var(--alert); font-weight: 400; }
+  h1 {
+    font: 700 clamp(46px, 8vw, 92px)/0.92 var(--head); letter-spacing: 0.02em; text-transform: uppercase;
+    margin: 0 0 22px;
+  }
+  h1 em { font-style: normal; color: var(--rust); display: block; }
+  .lede { font-size: 20px; color: var(--text); max-width: 34em; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    font: 600 15px/1 var(--head); letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none;
+    padding: 16px 22px; border: 1px solid var(--rust); color: var(--bg); background: var(--rust);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .btn:hover { background: var(--rust-hi); color: var(--bg); }
+  .btn.ghost { background: transparent; color: var(--text); border-color: var(--line-hi); }
+  .btn.ghost:hover { border-color: var(--rust); color: var(--rust-hi); }
+  .req { font: 13px/1.5 var(--mono); color: var(--muted); margin-top: 18px; }
+  .req b { color: var(--text); font-weight: 400; }
+
+  .hero-ship { position: relative; height: 480px; display: grid; place-items: center; }
+  .hero-ship img {
+    height: 470px; width: auto; max-width: none;
+    filter: drop-shadow(0 0 40px rgba(208,128,58,0.18)) drop-shadow(0 30px 40px rgba(0,0,0,0.8));
+    transform: rotate(14deg);
+  }
+  .hero-ship::before {
+    content: ""; position: absolute; inset: 8% 4%;
+    border: 1px dashed rgba(208,128,58,0.25); border-radius: 50%;
+  }
+  .hero-ship .callout {
+    position: absolute; font: 11px/1.3 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+    border-left: 1px solid var(--rust); padding-left: 8px;
+  }
+  .hero-ship .c1 { top: 8%; right: 0; }
+  .hero-ship .c2 { bottom: 10%; left: 0; }
+  .hero-ship .callout b { display: block; color: var(--rust-hi); font-weight: 400; font-size: 15px; }
+  @media (max-width: 900px) {
+    .hero .wrap { grid-template-columns: 1fr; min-height: 0; padding-block: 40px; }
+    .hero-ship { height: 340px; order: -1; }
+    .hero-ship img { height: 330px; }
+  }
+
+  /* ---------- stat strip ---------- */
+  .stats { border-bottom: 1px solid var(--line); background: var(--bg-2); }
+  .stats ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+  .stats li { padding: 22px 16px; border-right: 1px solid var(--line); }
+  .stats li:last-child { border-right: 0; }
+  .stats b { display: block; font: 700 30px/1 var(--head); color: var(--text); letter-spacing: 0.02em; }
+  .stats span { font: 12px/1.4 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .stats .red b { color: var(--alert); }
+  @media (max-width: 900px) {
+    .stats ul { grid-template-columns: repeat(3, 1fr); }
+    .stats li:nth-child(3n) { border-right: 0; }
+    .stats li:nth-child(-n+3) { border-bottom: 1px solid var(--line); }
+  }
+  @media (max-width: 480px) { .stats b { font-size: 24px; } .stats li { padding: 16px 10px; } }
+
+  /* ---------- sections ---------- */
+  section { padding-block: 80px; border-bottom: 1px solid var(--line); scroll-margin-top: 52px; }
+  .kicker { font: 12px/1 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--rust); margin: 0 0 12px; }
+  .kicker::before { content: "// "; color: var(--muted); }
+  h2 { font: 700 clamp(32px, 5vw, 48px)/1 var(--head); text-transform: uppercase; letter-spacing: 0.02em; margin: 0 0 18px; }
+  h3 { font: 600 20px/1.2 var(--head); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 8px; }
+  .intro { max-width: 46em; color: var(--text); margin: 0 0 40px; }
+  @media (max-width: 600px) { section { padding-block: 56px; } }
+
+  /* ---------- trailer ---------- */
+  .video {
+    position: relative; aspect-ratio: 16 / 9; width: 100%;
+    background: #000; border: 1px solid var(--line-hi);
+    box-shadow: 0 0 0 6px var(--bg-2), 0 0 0 7px var(--line);
+  }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  /* ---------- hull designs ---------- */
+  .hulls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .hull { background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; }
+  .hull .pic {
+    height: 380px; display: grid; place-items: center; padding: 20px;
+    background:
+      linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 24px 24px,
+      #0f1216;
+    background-blend-mode: normal;
+    border-bottom: 1px solid var(--line);
+  }
+  .hull .pic img { height: 340px; width: 100%; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(0,0,0,0.7)); }
+  .hull .txt { padding: 16px 18px 20px; }
+  .hull .id { font: 11px/1 var(--mono); letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+  .hull p { margin: 0; font-size: 15px; color: var(--muted); }
+  @media (max-width: 900px) { .hulls { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .hull .pic { height: 300px; } .hull .pic img { height: 260px; } }
+
+  /* ---------- features ---------- */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+  .feat { list-style: none; margin: 0; padding: 0; }
+  .feat li { padding: 16px 0 16px 22px; border-top: 1px solid var(--line); position: relative; }
+  .feat li::before {
+    content: ""; position: absolute; left: 0; top: 24px; width: 8px; height: 8px; background: var(--rust);
+    transform: rotate(45deg);
+  }
+  .feat b { display: block; font: 600 16px/1.3 var(--head); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); margin-bottom: 4px; }
+  .feat span { color: var(--muted); font-size: 15px; }
+  .colhead { font: 13px/1 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--rust); padding-bottom: 14px; }
+
+  .duties { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-top: 36px; }
+  .duty { border: 1px solid var(--line); background: var(--panel); padding: 14px 16px; }
+  .duty b { display: block; font: 600 15px/1.2 var(--head); letter-spacing: 0.08em; text-transform: uppercase; }
+  .duty span { font-size: 14px; color: var(--muted); }
+
+  /* ---------- the start ---------- */
+  .start { background: linear-gradient(180deg, var(--bg-2), var(--bg)); }
+  .start blockquote {
+    margin: 0 0 32px; padding: 22px 26px; border-left: 3px solid var(--alert); background: rgba(200,64,46,0.07);
+    font: 600 clamp(20px, 3vw, 28px)/1.3 var(--head); letter-spacing: 0.02em;
+  }
+  .broken { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+  .broken li {
+    font: 12px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--alert);
+    border: 1px solid rgba(200,64,46,0.5); padding: 7px 9px;
+  }
+
+  /* ---------- screenshots ---------- */
+  .shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .shots figure { margin: 0; min-width: 0; }
+  .shots img, .shot-empty { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); background: var(--panel); }
+  .shot-empty {
+    display: grid; place-items: center; text-align: center; color: var(--muted);
+    font: 12px/1.5 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; padding: 10px; overflow-wrap: anywhere;
+    background:
+      repeating-linear-gradient(135deg, transparent 0 14px, rgba(255,255,255,0.02) 14px 28px),
+      var(--panel);
+    border-style: dashed;
+  }
+  .shots figcaption { font: 12px/1.4 var(--mono); color: var(--muted); padding-top: 8px; letter-spacing: 0.04em; }
+  .shots .wide { grid-column: span 2; grid-row: span 2; }
+  .shots .wide img, .shots .wide .shot-empty { aspect-ratio: auto; height: calc(100% - 28px); min-height: 220px; }
+  @media (max-width: 800px) {
+    .shots { grid-template-columns: 1fr 1fr; }
+    .shots .wide { grid-column: span 2; grid-row: auto; }
+    .shots .wide img, .shots .wide .shot-empty { aspect-ratio: 16 / 9; height: auto; }
+  }
+  @media (max-width: 480px) { .shots { grid-template-columns: 1fr; } .shots .wide { grid-column: auto; } }
+
+  /* ---------- install ---------- */
+  .install { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  @media (max-width: 800px) { .install { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); padding: 26px; }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li { counter-increment: s; position: relative; padding: 0 0 18px 46px; }
+  .steps li::before {
+    content: counter(s, decimal-leading-zero); position: absolute; left: 0; top: 0;
+    font: 600 14px/1 var(--mono); color: var(--rust); border: 1px solid var(--rust); padding: 6px 7px;
+  }
+  code { font: 14px var(--mono); background: #0d1014; border: 1px solid var(--line); padding: 1px 6px; color: #e8c9a4; word-break: break-all; }
+  .note { font-size: 15px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; margin: 6px 0 0; }
+  .spec { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .spec td { padding: 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .spec td:first-child { font: 12px/1.9 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); width: 42%; padding-right: 12px; }
+
+  /* ---------- changelog ---------- */
+  .log { border-left: 1px solid var(--line-hi); padding-left: 26px; }
+  .log h3 span { font: 12px var(--mono); color: var(--muted); letter-spacing: 0.1em; margin-left: 10px; }
+  .log ul { margin: 12px 0 0; padding-left: 18px; color: var(--muted); }
+  .log li { margin-bottom: 6px; }
+  .log li b { color: var(--text); font-weight: 600; }
+
+  /* ---------- footer ---------- */
+  footer { padding-block: 40px 60px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; }
+  footer p { margin: 0 0 6px; max-width: 44em; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">Citadel <span>Exiles</span></a>
+    <nav>
+      <a href="#trailer">Trailer</a>
+      <a href="#hulls">Designs</a>
+      <a href="#features">Features</a>
+      <a href="#screens">Screens</a>
+      <a href="#install">Install</a>
+    </nav>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<div class="hero">
+  <div class="wrap">
+    <div>
+      <div class="tag">Starsector mod &middot; v0.16.0 &middot; <b>hard start</b></div>
+      <h1>Citadel <em>Exiles</em></h1>
+      <p class="lede">One battle carrier, 1.5&nbsp;km long. No shield. Eighty fighters in the air. Thrown out of a broken
+        wormhole, far from home, with half her systems dead and every navy hunting her.</p>
+      <div class="cta">
+        <a class="btn" href="https://github.com/TravinDSO/citadel-exiles/releases/latest">&#8681; Download latest</a>
+        <a class="btn ghost" href="#trailer">&#9654; Watch trailer</a>
+      </div>
+      <p class="req">Requires <b>Starsector 0.98.5a</b> &middot; No other mods needed &middot; Free, MIT license</p>
+    </div>
+    <div class="hero-ship" aria-hidden="true">
+      <img src="https://raw.githubusercontent.com/TravinDSO/citadel-exiles/main/mod/graphics/ships/tdso_citadel/tdso_citadel.png" alt="">
+      <div class="callout c1"><b>80,000</b>hull points</div>
+      <div class="callout c2"><b>0</b>shield emitters</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= STATS ================= -->
+<div class="stats">
+  <ul class="wrap">
+    <li><b>80,000</b><span>Hull</span></li>
+    <li><b>2,500</b><span>Armor</span></li>
+    <li class="red"><b>None</b><span>Shield</span></li>
+    <li><b>16</b><span>Fighter bays</span></li>
+    <li><b>20</b><span>Flak batteries</span></li>
+    <li><b>2</b><span>Nuke tubes</span></li>
+  </ul>
+</div>
+
+<main>
+
+<!-- ================= TRAILER ================= -->
+<section id="trailer">
+  <div class="wrap">
+    <p class="kicker">Trailer</p>
+    <h2>See her fight</h2>
+    <div class="video">
+      <!-- ============ YOUTUBE TRAILER ============
+           Swap YOUR_VIDEO_ID for the real ID (the part after "watch?v=" in the YouTube link).
+           Example: https://www.youtube.com/watch?v=abc123XYZ  ->  .../embed/abc123XYZ
+           ========================================= -->
+      <iframe
+        src="https://www.youtube-nocookie.com/embed/YOUR_VIDEO_ID"
+        title="Citadel Exiles trailer"
+        loading="lazy"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin"
+        allowfullscreen></iframe>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HULL DESIGNS ================= -->
+<section id="hulls">
+  <div class="wrap">
+    <p class="kicker">Four designs</p>
+    <h2>Pick your fortress</h2>
+    <p class="intro">At the start you pick one of four hull designs. The stats are the same. Only the look changes.
+      Each hull is hand-painted, 1200 pixels from nose to stern, nearly three times the length of the largest ship you can
+      own in the base game.</p>
+    <div class="hulls">
+      <article class="hull">
+        <div class="pic"><img src="https://raw.githubusercontent.com/TravinDSO/citadel-exiles/main/mod/graphics/ships/tdso_citadel/tdso_citadel.png" alt="Keep pattern Citadel, top view" loading="lazy"></div>
+        <div class="txt"><div class="id">Pattern 01</div><h3>Keep</h3><p>A long armored spine through a ring of flight pods. The first Citadel.</p></div>
+      </article>
+      <article class="hull">
+        <div class="pic"><img src="https://raw.githubusercontent.com/TravinDSO/citadel-exiles/main/mod/graphics/ships/tdso_citadel_spearhead/tdso_citadel_spearhead.png" alt="Spearhead pattern Citadel, top view" loading="lazy"></div>
+        <div class="txt"><div class="id">Pattern 02</div><h3>Spearhead</h3><p>A broad armored wedge, its air group launching from hangars across the stern.</p></div>
+      </article>
+      <article class="hull">
+        <div class="pic"><img src="https://raw.githubusercontent.com/TravinDSO/citadel-exiles/main/mod/graphics/ships/tdso_citadel_monolith/tdso_citadel_monolith.png" alt="Monolith pattern Citadel, top view" loading="lazy"></div>
+        <div class="txt"><div class="id">Pattern 03</div><h3>Monolith</h3><p>A chamfered slab of armor, launching its air group down a sunken trench.</p></div>
+      </article>
+      <article class="hull">
+        <div class="pic"><img src="https://raw.githubusercontent.com/TravinDSO/citadel-exiles/main/mod/graphics/ships/tdso_citadel_asteroid/tdso_citadel_asteroid.png" alt="Asteroid pattern Citadel, top view" loading="lazy"></div>
+        <div class="txt"><div class="id">Pattern 04</div><h3>Asteroid</h3><p>A hollowed rock, its guns, hangars and drives bolted straight onto the stone.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= THE START ================= -->
+<section class="start" id="start">
+  <div class="wrap">
+    <p class="kicker">The wormhole start</p>
+    <h2>Stranded</h2>
+    <blockquote>"A stranded commander. A wounded battle carrier. A wormhole that went wrong."</blockquote>
+    <div class="cols">
+      <div>
+        <p>She comes out of a rift barely alive and short of crew. Nothing else is in the fleet. You have 100 supplies
+          and dry fuel tanks.</p>
+        <p>Since the rift, her reactor bleeds the signature of the <b>Pale Wake</b>, the unknown killer of fringe
+          colonies. Every faction takes her for it. Only shadow ports (free ports, pirate and independent stations)
+          will deal with her.</p>
+      </div>
+      <div>
+        <p>Most of her systems are broken. Her crews must repair each one before you can use it:</p>
+        <ul class="broken">
+          <li>Jump drive</li><li>Fuel skimmer</li><li>Scout hangar</li><li>Mining rig</li><li>Freighter bay</li>
+          <li>Survey suite</li><li>Drill hall</li><li>Picket control</li><li>Forward engagement deck</li>
+        </ul>
+        <p class="note">Want to try her in combat first? Play the <b>Citadel Trial</b> in the Missions menu.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section id="features">
+  <div class="wrap">
+    <p class="kicker">Features</p>
+    <h2>Built around one ship</h2>
+    <p class="intro">She anchors every fight, and she is slow and costly to bring back afterwards. The mod builds a whole
+      campaign around owning a ship that big.</p>
+    <div class="cols">
+      <div>
+        <div class="colhead">In combat</div>
+        <ul class="feat">
+          <li><b>Flak Barrage</b><span>Hold right-click and she pours 24 flak shells a second toward the cursor. It shreds missiles and fighters, and never hits ships or your own wings.</span></li>
+          <li><b>80 fighters up</b><span>16 bays with enlarged Citadel wings.</span></li>
+          <li><b>Nuclear torpedoes</b><span>Two tubes in the bow. The blast hits your own ships too.</span></li>
+          <li><b>Siege Drive</b><span>A one-way burn. Weapons and fighters keep working.</span></li>
+          <li><b>Damage control</b><span>Armor and hull patch themselves during the fight, and the missile racks slowly rearm.</span></li>
+          <li><b>Wormhole Tech</b><span>Heavy damage can knock her special systems offline, even mid-fight. Only her own crews can fix them.</span></li>
+          <li><b>Scuttle</b><span>Press K twice to arm a 60-second countdown. The blast spares no one.</span></li>
+          <li><b>Wider zoom</b><span>Zoom out to 3.0 so all of her fits on screen.</span></li>
+        </ul>
+      </div>
+      <div>
+        <div class="colhead">In the campaign</div>
+        <ul class="feat">
+          <li><b>Red Line Jump</b><span>Charge the drive beside a star, then jump straight to a system 6-10 light-years away. Emergency jumps can fall short.</span></li>
+          <li><b>Forward Engagement</b><span>Send a fighter wing to pin a hostile fleet for up to 3 days, so the slow Citadel can catch it.</span></li>
+          <li><b>Launch Scout</b><span>Survey a nearby system, or sweep the one you are in for salvage and hidden things.</span></li>
+          <li><b>Trade Run</b><span>Send a freighter to sell cargo at a friendly market or shadow port. It can be robbed.</span></li>
+          <li><b>Picket Screen</b><span>Fighters patrol around the fleet for extra sensor range.</span></li>
+          <li><b>Status panel</b><span>Jump drive, crew duty, repairs and the scout, all in one place.</span></li>
+          <li><b>If she falls</b><span>Survivors escape in lifeboats. Her wreck stays where she died. Reboot her, and she limps home nearly invisible.</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="colhead" style="margin-top:48px">Crew duties: one job a day, faster with more crew</div>
+    <div class="duties">
+      <div class="duty"><b>Restoration</b><span>Repair damaged Wormhole Tech. Work unclaimed planets for materials.</span></div>
+      <div class="duty"><b>Mining</b><span>Supplies and ore from belts and planets. Cut up the big asteroids.</span></div>
+      <div class="duty"><b>Refining</b><span>Ore and metals into supplies or heavy machinery.</span></div>
+      <div class="duty"><b>Fuel skimming</b><span>At a gas giant or a star.</span></div>
+      <div class="duty"><b>Drills</b><span>Raise combat readiness.</span></div>
+      <div class="duty"><b>Fabrication</b><span>Build spare fighter airframes.</span></div>
+      <div class="duty"><b>Survey prep</b><span>Cut a planet's survey costs by up to half.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SCREENSHOTS ================= -->
+<section id="screens">
+  <div class="wrap">
+    <p class="kicker">Screenshots</p>
+    <h2>From the field</h2>
+    <!-- ============ SCREENSHOTS ============
+         1. Put the image files in the repo at site/screenshots/ (PNG or JPG, 1920x1080 is good).
+         2. Push them to GitHub (main branch).
+         3. In each slot below, replace the <div class="shot-empty">...</div> with one <img> line, like this:
+            <img src="https://raw.githubusercontent.com/TravinDSO/citadel-exiles/main/site/screenshots/shot-01.png" alt="The Citadel holds the line" loading="lazy">
+         4. Change the <figcaption> text to match.
+         ===================================== -->
+    <div class="shots">
+      <figure class="wide">
+        <div class="shot-empty">Screenshot 01<br>site/screenshots/shot-01.png</div>
+        <figcaption>The Citadel holds the line.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot-empty">Screenshot 02<br>shot-02.png</div>
+        <figcaption>Flak Barrage against a missile swarm.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot-empty">Screenshot 03<br>shot-03.png</div>
+        <figcaption>Eighty fighters in the air.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot-empty">Screenshot 04<br>shot-04.png</div>
+        <figcaption>Arrival through the rift.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot-empty">Screenshot 05<br>shot-05.png</div>
+        <figcaption>The Citadel status panel.</figcaption>
+      </figure>
+      <figure>
+        <div class="shot-empty">Screenshot 06<br>shot-06.png</div>
+        <figcaption>Mining an asteroid belt.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================= INSTALL ================= -->
+<section id="install">
+  <div class="wrap">
+    <p class="kicker">Install</p>
+    <h2>Get her flying</h2>
+    <div class="install">
+      <div class="card">
+        <ol class="steps">
+          <li>Download the zip for the latest version from the <a href="https://github.com/TravinDSO/citadel-exiles/releases/latest">Releases page</a>.</li>
+          <li>Unzip it into <code>&lt;Starsector&gt;/mods</code>, so that <code>mods/CitadelExiles/mod_info.json</code> exists.</li>
+          <li>In the launcher, open <b>Mods...</b> and tick <b>Citadel Exiles</b>.</li>
+          <li>Start a new game and pick the wormhole start.</li>
+        </ol>
+        <p class="note">Add the mod at the start of a new game. Removing it from a game in progress breaks that save.
+          Coming from <i>TDSO Super Capitals</i> (0.14.0 or earlier)? Delete the old <code>mods/TDSO-SuperCapitals</code>
+          folder first. Saves carry over.</p>
+      </div>
+      <div class="card">
+        <table class="spec">
+          <tr><td>Game version</td><td>Starsector 0.98.5a</td></tr>
+          <tr><td>Other mods</td><td>None needed</td></tr>
+          <tr><td>Latest version</td><td>0.16.0</td></tr>
+          <tr><td>New game needed</td><td>Yes</td></tr>
+          <tr><td>Status</td><td>Playable, in active development. Expect balance changes.</td></tr>
+          <tr><td>License</td><td>MIT (code, data and art)</td></tr>
+          <tr><td>Source</td><td><a href="https://github.com/TravinDSO/citadel-exiles">github.com/TravinDSO/citadel-exiles</a></td></tr>
+        </table>
+        <div class="cta" style="margin-top:22px">
+          <a class="btn" href="https://github.com/TravinDSO/citadel-exiles/releases/latest">&#8681; Download</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LATEST CHANGES ================= -->
+<section id="changes">
+  <div class="wrap">
+    <p class="kicker">Changelog</p>
+    <h2>What's new</h2>
+    <div class="log">
+      <h3>0.16.0 <span>LATEST</span></h3>
+      <ul>
+        <li><b>Marked by the Pale Wake.</b> In the wormhole start every faction is hostile. Only shadow ports will deal with her.</li>
+        <li><b>Flak Barrage</b> replaces Canister Flak on the right-click.</li>
+        <li><b>Forward Engagement.</b> Send a fighter wing to pin a hostile fleet until she catches up.</li>
+        <li><b>A harder start.</b> 100 supplies, empty tanks, and seven utility systems broken.</li>
+        <li><b>Passive jump charge.</b> Every light-year through hyperspace adds 5% charge.</li>
+        <li><b>Wider combat zoom</b>, scout sweeps, storms that can't push her, and a refit crash fix.</li>
+      </ul>
+      <p class="note">Full history: <a href="https://github.com/TravinDSO/citadel-exiles/blob/main/CHANGELOG.md">CHANGELOG.md</a> &middot;
+        Every number: <a href="https://github.com/TravinDSO/citadel-exiles/blob/main/DESIGN.md">DESIGN.md</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p><b style="color:var(--text)">Citadel Exiles</b> is a fan-made mod for Starsector. It is not affiliated with or endorsed by Fractal Softworks.</p>
+      <p>The mod includes none of the game's files. Its own code, data and art are released under the MIT License.</p>
+    </div>
+    <div>
+      <p><a href="https://github.com/TravinDSO/citadel-exiles">GitHub</a> &middot;
+        <a href="https://github.com/TravinDSO/citadel-exiles/releases/latest">Releases</a> &middot;
+        <a href="https://github.com/TravinDSO/citadel-exiles/issues">Report a bug</a></p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
