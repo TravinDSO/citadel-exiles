@@ -1,0 +1,2 @@
+id,name,cost mult,build time,income,upkeep,downgrade,upgrade,tags,data,image,plugin,desc,order,disruptDanger
+tdso_spore_colony,Spore Colony,1,1,,0,,,"tactical_bombardment, structure, unraidable",,graphics/icons/industry/tdso_spore_colony.png,com.tdso.supercapitals.campaign.wake.SporeColony,"Pale Wake spore mats have rooted in this colony's outskirts: in the soil, the vents and the water works. A tactical bombardment aimed at the mats can burn them out and spare the people.",9999,LOW

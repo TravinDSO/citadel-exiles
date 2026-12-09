@@ -158,6 +158,13 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
         }
         if (CitadelOps.DUTY_REFINE_SUPPLIES.equals(d)) return Refinery.summary(fleet.getCargo(), false);
         if (CitadelOps.DUTY_REFINE_MACHINERY.equals(d)) return Refinery.summary(fleet.getCargo(), true);
+        if (CitadelOps.DUTY_BEACON.equals(d)) {
+            CitadelOps ops = CitadelOps.get();
+            return "next Wake Beacon " + Math.round(100f * ops.beaconProgress
+                    / com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_DAYS) + "% built, "
+                    + (int) fleet.getCargo().getCommodityQuantity(com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_ITEM)
+                    + " in the hold";
+        }
         if (CitadelOps.DUTY_SURVEY.equals(d)) {
             PlanetAPI p = CitadelOps.surveyTargetHere(fleet);
             if (p == null) return "no unsurveyed planet close by";
@@ -223,6 +230,16 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
         }
         if (CitadelOps.DUTY_REFINE_SUPPLIES.equals(d)) return Refinery.details(false);
         if (CitadelOps.DUTY_REFINE_MACHINERY.equals(d)) return Refinery.details(true);
+        if (CitadelOps.DUTY_BEACON.equals(d)) {
+            return "Anywhere. Builds a Wake Beacon over " + (int) com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_DAYS
+                    + " days of work, from " + (int) com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_MACHINERY
+                    + " heavy machinery, " + (int) com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_RARE_METALS
+                    + " rare metals and " + (int) com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_SUPPLIES
+                    + " supplies, paid day by day. Install it at a stable location (or by the star, if the system has "
+                    + "none free): the system can't be infected by the Pale Wake again, carriers that arrive are "
+                    + "cleaned, and its eight lights point toward infected systems within "
+                    + (int) com.tdso.supercapitals.campaign.wake.WakeConfig.LIGHT_RANGE_LY + " light-years.";
+        }
         if (CitadelOps.DUTY_SURVEY.equals(d)) {
             return "Hold position beside a planet that still needs a full survey. The crews cut what the survey "
                     + "needs by up to " + Math.round(CitadelOps.SURVEY_PREP_CUT * 100f) + "% in three stages: supplies ("

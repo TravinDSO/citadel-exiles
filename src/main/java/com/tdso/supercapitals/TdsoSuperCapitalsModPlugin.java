@@ -35,6 +35,18 @@ public class TdsoSuperCapitalsModPlugin extends BaseModPlugin {
         com.tdso.supercapitals.campaign.ui.CitadelPanel.register();
         // Trade run: beating the thief that robbed the freighter gets the cargo back.
         Global.getSector().addTransientListener(new com.tdso.supercapitals.campaign.TradeRun.RecoveryListener());
+        // The Pale Wake infestation (wormhole start): its script, battle hook and test-build cheat key.
+        if (!Global.getSector().hasScript(com.tdso.supercapitals.campaign.wake.WakeScript.class)) {
+            Global.getSector().addScript(new com.tdso.supercapitals.campaign.wake.WakeScript());
+        }
+        Global.getSector().addTransientListener(new com.tdso.supercapitals.campaign.wake.WakeBattleListener());
+        Global.getSector().getListenerManager().addListener(new com.tdso.supercapitals.campaign.wake.WakeDebug.Hotkey(), true);
+        if (com.tdso.supercapitals.campaign.wake.WakeState.peek() != null
+                && com.tdso.supercapitals.campaign.wake.WakeState.peek().seeded) {
+            com.tdso.supercapitals.campaign.wake.WakeIntel.ensure();            if (com.tdso.supercapitals.campaign.wake.WakeState.peek().supernovas > 0) {
+                com.tdso.supercapitals.campaign.wake.Supernova.scrubOrphans();
+            }
+        }
         Global.getSector().unregisterPlugin(com.tdso.supercapitals.campaign.wreck.TdsoCampaignPlugin.ID);
         Global.getSector().registerPlugin(new com.tdso.supercapitals.campaign.wreck.TdsoCampaignPlugin());
         tagCitadels();

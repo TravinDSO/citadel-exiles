@@ -62,6 +62,8 @@ public final class CrewDuties {
             Refinery.daily(fleet, ops, cargo, false);
         } else if (CitadelOps.DUTY_REFINE_MACHINERY.equals(duty)) {
             Refinery.daily(fleet, ops, cargo, true);
+        } else if (CitadelOps.DUTY_BEACON.equals(duty)) {
+            buildBeacon(ops, cargo, CitadelOps.crewFactor(fleet));
         }
         updateSurveyReduction(fleet, ops, citadel);
     }
@@ -278,6 +280,34 @@ public final class CrewDuties {
         ops.dutyStatus = "Readiness drills: +" + String.format("%.1f", gain * 100f) + "% CR today (crew output "
                 + Math.round(crew * 100f) + "%), now "
                 + Math.round(citadel.getRepairTracker().getCR() * 100f) + "% of " + Math.round(max * 100f) + "%.";
+    }
+
+    /** Beacon assembly: builds one Wake Beacon over BEACON_DAYS days of work, paying for it as it goes. */
+    private static void buildBeacon(CitadelOps ops, CargoAPI cargo, float crew) {
+        float days = com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_DAYS;
+        float hm = com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_MACHINERY / days * crew;
+        float rare = com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_RARE_METALS / days * crew;
+        float sup = com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_SUPPLIES / days * crew;
+        if (cargo.getCommodityQuantity(Commodities.HEAVY_MACHINERY) < CitadelOps.MINING_MACHINERY_REQUIRED + hm
+                || cargo.getCommodityQuantity(Commodities.RARE_METALS) < rare || cargo.getSupplies() < sup) {
+            ops.dutyStatus = String.format("Beacon assembly halted: each day needs %.1f heavy machinery (keeping %d as "
+                    + "tools), %.1f rare metals and %.1f supplies.", hm, (int) CitadelOps.MINING_MACHINERY_REQUIRED, rare, sup);
+            return;
+        }
+        cargo.removeCommodity(Commodities.HEAVY_MACHINERY, hm);
+        cargo.removeCommodity(Commodities.RARE_METALS, rare);
+        cargo.removeSupplies(sup);
+        ops.beaconProgress += crew;
+        if (ops.beaconProgress >= days) {
+            ops.beaconProgress -= days;
+            cargo.addCommodity(com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_ITEM, 1f);
+            message("Beacon assembly: a Wake Beacon is ready in the hold.");
+        }
+        ops.dutyStatus = "Assembling a Wake Beacon: " + Math.round(100f * ops.beaconProgress / days) + "% done, about "
+                + (int) Math.ceil((days - ops.beaconProgress) / crew) + " days left (crew output "
+                + Math.round(crew * 100f) + "%). "
+                + (int) cargo.getCommodityQuantity(com.tdso.supercapitals.campaign.wake.WakeConfig.BEACON_ITEM)
+                + " in the hold.";
     }
 
     private static void fabricate(CitadelOps ops, CargoAPI cargo, float crew) {

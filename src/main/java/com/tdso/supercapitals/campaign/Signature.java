@@ -46,7 +46,7 @@ public final class Signature {
     }
 
     /** Whether the lock covers this faction: the real powers of the Sector (those listed on the Intel screen). */
-    static boolean counts(FactionAPI f) {
+    public static boolean counts(FactionAPI f) {
         if (f == null || f.isPlayerFaction()) return false;
         String id = f.getId();
         if (Factions.NEUTRAL.equals(id) || Factions.DERELICT.equals(id)) return false;

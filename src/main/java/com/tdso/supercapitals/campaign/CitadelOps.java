@@ -64,8 +64,12 @@ public class CitadelOps {
     public static final String DUTY_SURVEY = "survey";
     public static final String DUTY_REFINE_SUPPLIES = "refine_supplies";
     public static final String DUTY_REFINE_MACHINERY = "refine_machinery";
+    /** Builds Wake Beacons against the Pale Wake (campaign/wake). */
+    public static final String DUTY_BEACON = "beacon";
     public static final String[] DUTIES = {DUTY_REPAIRS, DUTY_MINING, DUTY_SKIMMING, DUTY_DRILLS,
-            DUTY_FABRICATION, DUTY_SURVEY, DUTY_REFINE_SUPPLIES, DUTY_REFINE_MACHINERY};
+            DUTY_FABRICATION, DUTY_SURVEY, DUTY_REFINE_SUPPLIES, DUTY_REFINE_MACHINERY, DUTY_BEACON};
+    /** Days of work done on the next Wake Beacon. */
+    public float beaconProgress = 0f;
 
     /** Holding position: about burn 1. Used by duties that need the fleet to stay put. */
     public static final float HOLD_MAX_BURN = 1.5f;
@@ -284,6 +288,7 @@ public class CitadelOps {
 
     public static String dutyName(String d) {
         if (DUTY_MINING.equals(d)) return "Mining";
+        if (DUTY_BEACON.equals(d)) return "Beacon assembly";
         if (DUTY_SKIMMING.equals(d)) return "Fuel skimming";
         if (DUTY_DRILLS.equals(d)) return "Readiness drills";
         if (DUTY_FABRICATION.equals(d)) return "Fabrication";

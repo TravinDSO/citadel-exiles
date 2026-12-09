@@ -5,6 +5,8 @@
 	},
 	# Combat camera: zoom out further than vanilla (2.0) so the Citadel and its weapon ranges fit on screen.
 	"maxCombatZoom":3.0,
+	# The Pale Wake test build: Ctrl+Shift+W in the campaign opens a cheat menu. Set to false for a release.
+	"tdso_wakeDebug":true,
 	# Flak Barrage (right-click). Hold the button: shells stream toward the cursor and burst around it,
 	# a wall of flak against missiles and fighters. range: farthest burst. shellsPerSecond: fire rate.
 	# spread: aim scatter in degrees. burstJitter: how far before or past the aim point shells burst.
