@@ -32,6 +32,7 @@ Mark each box when the test passes.
 | Finish the current purge now | Ends a running purge |
 | Seed again (2-3 new systems) | Starts new infections |
 | Check the win now | Runs the win check |
+| Clear the whole Wake now | Purges every planet, removes all swarms, cleans all carriers, then checks the win |
 | Repair the fleet | Hull, armor, CR, full fuel, +2000 supplies |
 | Repair every Citadel system | Jump drive, bays, utilities |
 
@@ -49,65 +50,65 @@ Mark each box when the test passes.
 1. Go to a system with a colony owned by another faction.
 2. Use "Infect one more planet here" until the colony planet is infected.
 3. Wait 1 day.
-- [ ] The colony shows a "Spore Colony" building.
+- [x] The colony shows a "Spore Colony" building.
 4. Open the colony. Do a **tactical** bombardment.
-- [ ] "Spore Colony" is a target.
-- [ ] Next day, the planet is clean. The colony keeps its size.
-- [ ] The owner faction reacts like a normal tactical bombardment.
+- [x] "Spore Colony" is a target.
+- [x] Next day, the planet is clean. The colony keeps its size.
+- [x] The owner faction reacts like a normal tactical bombardment.
 
 ### 2. Darker star look
-- [ ] The darkstar is dark, not bright green. The veins still show.
-- [ ] The rim glow is faint.
+- [x] The darkstar is dark, not bright green. The veins still show.
+- [x] The rim glow is faint.
 
 ### 3. Beacon lights and swarm siege
 1. Use "Give 1 Wake Beacon". Install it at a stable location or the star.
-- [ ] The beacon shows its light on the map.
+- [x] The beacon shows its light on the map.
 2. Go to a nearby infected system. Use "Spawn a swarm here". Wait some days.
-- [ ] The swarm moves to attack the beacon.
-- [ ] The beacon hull goes down in the intel screen.
+- [x] The swarm moves to attack the beacon.
+- [x] The beacon hull goes down in the intel screen.
 
 ### 4. Carriers
 1. Use "Make the nearest NPC fleet a carrier".
-- [ ] The fleet has a green glow.
+- [x] The fleet has a green glow.
 2. Fight and beat that fleet.
-- [ ] The glow is gone after the battle.
+- [x] The glow is gone after the battle.
 3. Make another carrier and let it travel.
-- [ ] It infects a new system later.
+- [x] It infects a new system later.
 
 ### 5. Swarms die out
 1. Spawn a swarm. Then use "Purge every planet here".
-- [ ] The swarm loses a ship about every 3 days.
-- [ ] The swarm goes away at the end.
+- [x] The swarm loses a ship about every 3 days.
+- [x] The swarm goes away at the end.
 
 ### 6. Natural drain alerts
 1. Fully infect a system. Use "Drain +60 days" a few times.
-- [ ] An alert shows at 90 days left.
-- [ ] An alert shows at 30 days left.
-- [ ] At 0, the star collapses with the blast and seeding.
+- [x] An alert shows at 90 days left.
+- [x] An alert shows at 30 days left.
+- [x] At 0, the star collapses with the blast and seeding.
 
 ### 7. Beacon assembly crew duty
 1. Set the crew duty to "Beacon assembly". Carry the materials.
 2. Let some days pass.
-- [ ] Progress goes up each day.
-- [ ] Materials go down each day.
-- [ ] A beacon is added to cargo at 100%.
+- [x] Progress goes up each day.
+- [x] Materials go down each day.
+- [x] A beacon is added to cargo at 100%.
 
 ### 8. Win
 **Use a save copy.**
-1. Purge all infections with the cheats.
-2. Use "Check the win now".
-- [ ] All factions go to Neutral.
+1. Use "Clear the whole Wake now". It also runs the win check.
+2. Darkstars do not have to be relit for the win.
+- [x] All factions go to Neutral.
 
 ### 9. Darkness and spore rocks
-- [ ] Far from the star, the system is hard to see.
-- [ ] Infected planets, ships and beacons give a small light.
-- [ ] Spore rocks in battle hit ships and do damage.
+- [x] Far from the star, the system is hard to see.
+- [x] Infected planets, ships and beacons give a small light.
+- [x] Spore rocks in battle hit ships and do damage.
 
 ### 10. Save and load
 1. Save while a darkstar is relighting. Load the save.
-- [ ] The darkness is still there.
-- [ ] The relight % is the same.
-- [ ] The star look is still dark.
+- [x] The darkness is still there.
+- [x] The relight % is the same.
+- [x] The star look is still dark.
 
 ## Report a problem
 
