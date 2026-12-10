@@ -36,7 +36,8 @@ progress breaks that save.
   drive, fuel skimmer, scout hangar, mining rig, freighter bay, survey suite, drill hall, picket control and
   forward engagement deck are broken too: repair them before using them. And every faction is hostile: since
   the rift, her reactor bleeds the signature of the Pale Wake, the unknown killer of fringe colonies, and only
-  shadow ports (free ports, and pirate or independent stations) will deal with her.
+  shadow ports (free ports, and pirate or independent stations) will deal with her. The system she lands in
+  is ground zero of the real Pale Wake: a dead darkstar with every planet under spores.
 - **Mission:** *Citadel Trial* in the Missions menu, to try her in combat.
 
 ## Features
@@ -66,8 +67,8 @@ progress breaks that save.
   key, set `tdso_scuttleKey` (an LWJGL key code) in `data/config/settings.json`.
 
 ### In the campaign
-- **Marked by the Pale Wake (wormhole start):** every faction is hostile and stays that way until the real
-  source of the Pale Wake is found and destroyed. Shadow ports (every free port, pirate and independent market)
+- **Marked by the Pale Wake (wormhole start):** every faction is hostile and stays that way until the Pale
+  Wake itself is wiped out (see *The Pale Wake* below). Shadow ports (every free port, pirate and independent market)
   still let her dock for repairs, take Trade Runs, and open their market in person to trade and hire crew.
   Intel > Fleet log > *Marked: the Pale Wake* has the details.
 - **Forward Engagement:** click a hostile fleet, then ENGAGE: one of her own fighter wings races out and pins it for
@@ -97,9 +98,33 @@ progress breaks that save.
   - **Fabrication** of spare fighter airframes.
   - **Survey prep**, which cuts a planet's survey costs by up to half.
   - **Refining** ore and metals into supplies or heavy machinery.
+  - **Beacon assembly** of a Wake Beacon: 20 crew-days, paid as it goes from 40 heavy machinery, 15 rare
+    metals and 120 supplies.
 - **Picket Screen:** fighters patrol around the fleet for extra sensor range while it holds position.
 - **If she falls:** survivors escape in lifeboats, and her wreck stays where she died. Only you can claim it.
   Reboot her at the wreck, and she limps home nearly invisible until her systems come back online.
+
+### The Pale Wake (wormhole start)
+The killer of fringe colonies is real: a spore bloom that lives on planets and eats stars.
+- **Spread:** spores ride on passing fleets (carriers, marked by a green glow) to new systems, then creep from
+  planet to planet. Beat a carrier in battle to clean it.
+- **Darkstars:** once every planet in a system is infected, the spores drain its star for a year, with alerts at 90
+  and 30 days left. Then the star collapses into a darkstar: a black, green-veined husk. The blast seeds every
+  clean system within 5 light-years. A darkstar system is almost pitch dark, lit only faintly by infected
+  planets, ships and beacons, and a belt of spore rocks drifts around the dead star.
+- **Swarms:** infected systems breed spore swarm fleets that raid nearby systems and hunt Wake Beacons. Cure
+  their home system and they wither away.
+- **Purge:** bombard the spores off an empty planet from its dialog (costs fuel). On a colony, use vanilla
+  **tactical bombardment** and target the *Spore Colony*: the people live, and the owner reacts as usual.
+- **Wake Beacons:** build one with the Beacon assembly duty and install it at a free stable location (or
+  in a wide orbit of the star, if the system has none). A beacon stops the spores in its system, cleans
+  carriers that arrive and points the way to nearby infections. Swarms will besiege it.
+- **Relight:** a darkstar system with no spores left and a beacon in place slowly relights, over about 120
+  days.
+- **Win:** clear every infected planet, swarm and carrier, and every faction drops to Neutral.
+
+[docs/PALE_WAKE_CONCEPT.md](docs/PALE_WAKE_CONCEPT.md) has the design, and
+[docs/PALE_WAKE_TESTING.md](docs/PALE_WAKE_TESTING.md) has the test plan and the debug menu.
 
 [DESIGN.md](DESIGN.md) has every number and how each system works. [CHANGELOG.md](CHANGELOG.md) lists
 what changed in each version.
@@ -130,12 +155,17 @@ Java 17 runs the build.
    - `deployMod` copies `mod/` into `<Starsector>/mods/CitadelExiles`. Close the game first.
    - `packageRelease` writes a release zip to `build/release/`.
 
+4. Debug menu: set `"tdso_wakeDebug": true` in `mod/data/config/settings.json`, then press
+   **Ctrl+Shift+W** on the campaign map for Pale Wake cheats. Set it back to `false` before a release.
+
 ### Layout
 
 | Path | What it is |
 |---|---|
 | `mod/` | The mod as the game sees it: data, graphics, `mod_info.json`, and the built jar |
-| `src/main/java/` | Java source for the jar |
+| `src/main/java/` | Java source for the jar (the Pale Wake is in `campaign/wake/`) |
+| `docs/` | Pale Wake design notes and test plan |
+| `art/darkstar/` | Source art for the darkstar texture |
 | `tools/build_hull.py` | Generates the four Citadel hull files, their sprites (from the paintings in `art/codex/`) and the mission icon (needs Pillow) |
 | `tools/build_fx.py` | Builds the rift arrival's effect sprites in `mod/graphics/fx/` (needs Pillow) |
 | `tools/check_variant.py` | Checks ship variants against their hulls without starting the game |
