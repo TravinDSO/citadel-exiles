@@ -2,7 +2,9 @@ id,trigger,conditions,script,text,options,notes
 tdsoWormholeStart,AddNewGameChoices,,"SetTooltip tdsoWormhole ""You are not from here. A wormhole accident threw the Citadel-class battle carrier across the stars and into the Persean Sector, alone.\n\nThe ship is barely holding together: hull at 10%, armor at 20%, most fighter bays and key subsystems offline, and just short of minimum crew. Crews can restore her with supplies and heavy machinery; the complex systems need a dock.\n\nHard start.""",,9:tdsoWormhole:A stranded commander. A wounded battle carrier. A wormhole that went wrong. (hard),
 tdsoWormholePicked,NewGameOptionSelected,$option == tdsoWormhole,FireAll TdsoWormholeDesign,"The wormhole spat you out somewhere on the fringe. Half the decks are dark and the rest are burning. Damage control reports the hull at a tenth and the armor at a fifth, fourteen fighter bays wrecked, and the Siege Drive, the nuclear tubes and the extended missile racks offline.
 
-Nobody here has heard of your people. You are on your own.",,
+Back home you were one beacon short of stopping the Pale Wake when the fleets, sure your ship was its source, came for you in force. The emergency jump saved you, and broke on the way.
+
+This is not your galaxy. Nobody here has heard of your people, or of the Wake. You are on your own.",,
 tdsoWormholeDesign,TdsoWormholeDesign,,"SetTooltip tdsoDesignKeep ""A thick armored spine run through a broad hangar ring. The original Citadel pattern.""
 SetTooltip tdsoDesignSpearhead ""A broad armored wedge. The air group launches from hangars across the stern.""
 SetTooltip tdsoDesignMonolith ""A chamfered slab of armor. The air group launches down a sunken trench on the centerline.""

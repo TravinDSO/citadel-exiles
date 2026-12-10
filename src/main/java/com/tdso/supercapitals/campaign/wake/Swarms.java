@@ -7,6 +7,7 @@ import com.fs.starfarer.api.campaign.FleetAssignment;
 import com.fs.starfarer.api.campaign.LocationAPI;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
+import com.fs.starfarer.api.campaign.rules.MemoryAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.fleet.FleetMemberType;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
@@ -56,6 +57,11 @@ public final class Swarms {
         }
         // behave or wither
         for (CampaignFleetAPI f : allSwarms()) {
+            // a ground zero swarm turns aggressive once its grace runs out (see GroundZero)
+            MemoryAPI fm = f.getMemoryWithoutUpdate();
+            if (!fm.contains(MemFlags.MEMORY_KEY_MAKE_NON_AGGRESSIVE) && !fm.contains(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE)) {
+                fm.set(MemFlags.MEMORY_KEY_MAKE_AGGRESSIVE, true);
+            }
             String home = f.getMemoryWithoutUpdate().getString(WakeConfig.MEM_SWARM);
             StarSystemAPI hs = WakeState.system(home);
             if (hs == null || st.stage(hs) < 3) {
@@ -101,10 +107,11 @@ public final class Swarms {
             if (Global.getSettings().doesVariantExist(v)) pool.add(v);
         }
         if (pool.isEmpty()) pool.add("wolf_Assault");
-        int ships = 5 + r.nextInt(4);
+        int ships = WakeConfig.SWARM_SHIPS_MIN + r.nextInt(WakeConfig.SWARM_SHIPS_MAX - WakeConfig.SWARM_SHIPS_MIN + 1);
         for (int i = 0; i < ships; i++) {
             FleetMemberAPI m = Global.getFactory().createFleetMember(FleetMemberType.SHIP, pool.get(r.nextInt(pool.size())));
-            m.getRepairTracker().setCR(0.7f);
+            if (!m.isFrigate()) continue;   // small ships only
+            m.getRepairTracker().setCR(WakeConfig.SWARM_CR);
             f.getFleetData().addFleetMember(m);
         }
         f.getFleetData().sort();

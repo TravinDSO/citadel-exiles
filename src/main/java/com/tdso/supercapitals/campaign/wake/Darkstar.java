@@ -48,6 +48,11 @@ public final class Darkstar {
      * seedNeighbors: seed every clean system within range.
      */
     public static void collapse(WakeState st, StarSystemAPI s, boolean blast, boolean seedNeighbors) {
+        collapse(st, s, blast, seedNeighbors, blast);
+    }
+
+    /** As above; hurtPlayer false plays the blast without damaging the player's fleet (the ground zero collapse). */
+    public static void collapse(WakeState st, StarSystemAPI s, boolean blast, boolean seedNeighbors, boolean hurtPlayer) {
         if (s == null || st.darkstars().containsKey(s.getId())) return;
         WakeState.DarkInfo d = new WakeState.DarkInfo();
         d.systemId = s.getId();
@@ -85,7 +90,7 @@ public final class Darkstar {
         }
 
         CampaignFleetAPI pf = Global.getSector().getPlayerFleet();
-        if (blast && pf != null && pf.getContainingLocation() == s) {
+        if (blast && hurtPlayer && pf != null && pf.getContainingLocation() == s) {
             for (com.fs.starfarer.api.fleet.FleetMemberAPI m : pf.getFleetData().getMembersListCopy()) {
                 m.getRepairTracker().setCR(Math.min(m.getRepairTracker().getCR(), 0.05f));
                 m.getStatus().applyHullFractionDamage(0.3f);
