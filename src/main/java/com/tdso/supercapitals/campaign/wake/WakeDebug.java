@@ -111,6 +111,7 @@ public class WakeDebug implements InteractionDialogPlugin {
         o.addOption("Finish the current purge now", "purgeNow");
         o.addOption("Seed again (2-3 new systems)", "seed");
         o.addOption("Check the win now", "win");
+        o.addOption("Clear the whole Wake now (all planets, swarms, carriers), then check the win", "clearAll");
         o.addOption("Repair the fleet: hull, armor, CR, full fuel, +2000 supplies", "repairShips");
         o.addOption("Repair every Citadel system (jump drive, bays, utilities)", "repairSystems");
         o.addOption("Close", "close");
@@ -209,6 +210,33 @@ public class WakeDebug implements InteractionDialogPlugin {
                 WakeScript.seed(st);
                 t.addPara("Seeded again.");
                 break;
+            case "clearAll": {
+                int planets = 0, swarms = 0, carriers = 0;
+                for (com.fs.starfarer.api.campaign.StarSystemAPI sys : Global.getSector().getStarSystems()) {
+                    for (PlanetAPI p : new ArrayList<>(WakeState.planets(sys))) {
+                        if (st.isInfected(p)) {
+                            WakeScript.finishPurge(st, p);
+                            planets++;
+                        }
+                    }
+                }
+                for (com.fs.starfarer.api.campaign.LocationAPI loc : WakeScript.allLocations()) {
+                    for (CampaignFleetAPI f : new ArrayList<>(loc.getFleets())) {
+                        if (WakeScript.isSwarm(f)) {
+                            f.despawn();
+                            swarms++;
+                        } else if (WakeScript.isCarrier(f)) {
+                            WakeScript.clean(f);
+                            carriers++;
+                        }
+                    }
+                }
+                t.addPara("Purged " + planets + " planets, removed " + swarms + " swarms, cleaned " + carriers
+                        + " carriers. Darkstars relight on their own where a beacon stands.");
+                WakeScript.checkWin(st);
+                t.addPara(st.won ? "Won: every faction is Neutral." : "Not yet: infection, carriers or swarms remain.");
+                break;
+            }
             case "win":
                 WakeScript.checkWin(st);
                 t.addPara(st.won ? "Won: every faction is Neutral." : "Not yet: infection, carriers or swarms remain.");
