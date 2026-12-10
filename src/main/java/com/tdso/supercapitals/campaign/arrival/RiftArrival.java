@@ -74,6 +74,7 @@ public class RiftArrival implements EveryFrameScript {
     private final List<Drifter> drifters = new ArrayList<>();
     private Vector2f lastShip;
     private Vector2f restAt;
+    private boolean snapLogged = false;
 
     private transient long lastNanos;
 
@@ -212,6 +213,13 @@ public class RiftArrival implements EveryFrameScript {
     }
 
     private void begin(CampaignFleetAPI fleet) {
+        // A leftover orbit from the new-game spawn would pull her back to where she started (the rift)
+        // the moment the scripted throw stops moving her.
+        if (fleet.getOrbit() != null) {
+            Global.getLogger(RiftArrival.class).info("tdso: rift arrival cleared the fleet's orbit around "
+                    + (fleet.getOrbitFocus() == null ? "nothing" : fleet.getOrbitFocus().getName()));
+            fleet.setOrbit(null);
+        }
         where = fleet.getContainingLocation();
         origin = new Vector2f(fleet.getLocation());
         Random r = new Random();
@@ -279,7 +287,23 @@ public class RiftArrival implements EveryFrameScript {
         if (drifting) {
             facing += spin * dt;
             fleet.setFacing(facing);
-            if (!thrown && restAt != null) fleet.getVelocity().set(0f, 0f);
+            if (!thrown && restAt != null) {
+                fleet.getVelocity().set(0f, 0f);
+                // Until the briefing she is the show's to move: hold her where the throw left her. Something
+                // in the game (an orbit, a move order) sometimes put her back at the rift once the throw ended.
+                if (!briefingShown) {
+                    if (Misc.getDistance(fleet.getLocation(), restAt) > 50f && !snapLogged) {
+                        snapLogged = true;
+                        Global.getLogger(RiftArrival.class).warn("tdso: rift arrival: fleet pulled "
+                                + (int) Misc.getDistance(fleet.getLocation(), restAt) + " units from its rest point at t="
+                                + t + " (orbit " + (fleet.getOrbit() != null) + ", move dest "
+                                + fleet.getMoveDestination() + "); holding it");
+                    }
+                    if (fleet.getOrbit() != null) fleet.setOrbit(null);
+                    fleet.setLocation(restAt.x, restAt.y);
+                    fleet.setMoveDestination(restAt.x, restAt.y);
+                }
+            }
         }
 
         Vector2f ship = fleet.getLocation();

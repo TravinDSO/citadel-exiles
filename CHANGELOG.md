@@ -2,6 +2,10 @@
 
 [DESIGN.md](DESIGN.md) has the details and numbers for every version.
 
+## Unreleased
+- **Fix: snap back to the rift.** On a new game the Citadel sometimes jumped back to the rift just as it
+  faded, before the briefing. She now holds where the throw leaves her until the briefing opens.
+
 ## 0.16.0
 - **Passive jump drive charge.** Every light-year the Citadel flies through hyperspace adds 5% charge, on top of
   the usual charging, while the drive is online. Twenty light-years of travel fills it. Jumps themselves don't count.
