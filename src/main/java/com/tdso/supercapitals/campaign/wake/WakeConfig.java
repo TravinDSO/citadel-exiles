@@ -84,6 +84,9 @@ public final class WakeConfig {
     public static final float SWARM_HUNT_RANGE_LY = 10f;
     public static final float SWARM_WITHER_EVERY_DAYS = 3f;
     /** Stand-in hulls (vanilla) until the swarm's own bio-ships exist. Missing variants are skipped. */
-    public static final String[] SWARM_VARIANTS = {"radiant_Assault", "brilliant_Standard", "fulgent_Assault",
-            "scintilla_Strike", "glimmer_Assault", "lumen_Standard"};
+    public static final String[] SWARM_VARIANTS = {"lumen_Standard", "lumen_Standard", "glimmer_Support",
+            "glimmer_Assault"};
+    /** Swarms are a skirmish, not a battle: a handful of small, worn frigates. */
+    public static final int SWARM_SHIPS_MIN = 4, SWARM_SHIPS_MAX = 7;
+    public static final float SWARM_CR = 0.5f;
 }

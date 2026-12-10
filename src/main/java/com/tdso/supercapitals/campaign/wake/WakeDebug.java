@@ -110,6 +110,8 @@ public class WakeDebug implements InteractionDialogPlugin {
         o.addOption("Purge every planet here", "cure");
         o.addOption("Finish the current purge now", "purgeNow");
         o.addOption("Seed again (2-3 new systems)", "seed");
+        o.addOption("Start the 5-day ground zero countdown here", "gzStart");
+        o.addOption("Ground zero: skip to the next day", "gzSkip");
         o.addOption("Check the win now", "win");
         o.addOption("Clear the whole Wake now (all planets, swarms, carriers), then check the win", "clearAll");
         o.addOption("Repair the fleet: hull, armor, CR, full fuel, +2000 supplies", "repairShips");
@@ -117,7 +119,7 @@ public class WakeDebug implements InteractionDialogPlugin {
         o.addOption("Close", "close");
         o.setShortcut("close", Keyboard.KEY_ESCAPE, false, false, false, true);
         if (!sys) {
-            for (String id : new String[]{"infect", "full", "nova", "relight", "swarm", "cure"}) o.setEnabled(id, false);
+            for (String id : new String[]{"infect", "full", "nova", "relight", "swarm", "cure", "gzStart"}) o.setEnabled(id, false);
         }
     }
 
@@ -207,8 +209,20 @@ public class WakeDebug implements InteractionDialogPlugin {
             }
             case "seed":
                 st.seeded = false;
-                WakeScript.seed(st);
+                WakeScript.seed(st, false);
                 t.addPara("Seeded again.");
+                break;
+            case "gzStart":
+                GroundZero.start(st, s);
+                t.addPara("Ground zero countdown started in " + s.getName() + ". Day 1 comes tomorrow.");
+                break;
+            case "gzSkip":
+                if (GroundZero.running(st)) {
+                    GroundZero.skipDay(st);
+                    t.addPara("The next ground zero day plays when you close this menu.");
+                } else {
+                    t.addPara("No ground zero countdown is running.");
+                }
                 break;
             case "clearAll": {
                 int planets = 0, swarms = 0, carriers = 0;

@@ -64,11 +64,12 @@ public class BriefingDialog implements InteractionDialogPlugin {
         text.addPara("Avoid every fight you can until she is patched up. Crews are already at work with supplies "
                 + "and heavy machinery. The complex systems need a dock with a spaceport that will have us. Watch supplies: we are a "
                 + "long way from anywhere.", h, "Avoid every fight you can");
-        text.addPara("And Commander: since the rift, her reactor bleeds a signature every navy has on file. It is "
-                + "the Pale Wake, the howl in the logs of every fringe colony that went silent. They will take us for "
-                + "it. Every faction will shoot on sight. Only shadow ports (free ports, and pirate or "
-                + "independent stations) will let us dock or trade.", Misc.getNegativeHighlightColor(),
-                "Every faction will shoot on sight");
+        text.addPara("We made it out, Commander. Barely. Back home the fleets were sure this ship was the source of "
+                + "the Pale Wake, and they came for us in force when we were one beacon short of stopping it. The "
+                + "emergency jump bought us time, and the drive tore itself apart doing it.", bad,
+                "one beacon short of stopping it");
+        text.addPara("This is not our galaxy. Nobody here has heard of the Wake, or of us. It is clean. We repair, "
+                + "we finish the first beacon, and we find a way home.", h, "This is not our galaxy");
         OptionPanelAPI opts = dialog.getOptionPanel();
         opts.clearOptions();
         opts.addOption("Go on", NEXT);

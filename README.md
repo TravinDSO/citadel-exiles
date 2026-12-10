@@ -34,10 +34,11 @@ progress breaks that save.
   wrong."* (hard). Pick one of four designs (Keep, Spearhead, Monolith or Asteroid). She is thrown out of a
   rift barely alive and short of crew, with nothing else in the fleet, 100 supplies and dry tanks. Her jump
   drive, fuel skimmer, scout hangar, mining rig, freighter bay, survey suite, drill hall, picket control and
-  forward engagement deck are broken too: repair them before using them. And every faction is hostile: since
-  the rift, her reactor bleeds the signature of the Pale Wake, the unknown killer of fringe colonies, and only
-  shadow ports (free ports, and pirate or independent stations) will deal with her. The system she lands in
-  is ground zero of the real Pale Wake: a dead darkstar with every planet under spores.
+  forward engagement deck are broken too: repair them before using them. She fled her own galaxy one beacon
+  short of stopping the Pale Wake, and a spore came through the rift with her. Over five days it takes the
+  system she lands in (a story message each day while she stays): one planet, then all of them, then swarms,
+  then the star collapses into a darkstar. From then on every faction takes her for the source and is
+  hostile, and only shadow ports (free ports, and pirate or independent stations) will deal with her.
 - **Mission:** *Citadel Trial* in the Missions menu, to try her in combat.
 
 ## Features
@@ -67,8 +68,8 @@ progress breaks that save.
   key, set `tdso_scuttleKey` (an LWJGL key code) in `data/config/settings.json`.
 
 ### In the campaign
-- **Marked by the Pale Wake (wormhole start):** every faction is hostile and stays that way until the Pale
-  Wake itself is wiped out (see *The Pale Wake* below). Shadow ports (every free port, pirate and independent market)
+- **Marked by the Pale Wake (wormhole start):** from the collapse of her arrival system, every faction is
+  hostile and stays that way until the Pale Wake itself is wiped out (see *The Pale Wake* below). Shadow ports (every free port, pirate and independent market)
   still let her dock for repairs, take Trade Runs, and open their market in person to trade and hire crew.
   Intel > Fleet log > *Marked: the Pale Wake* has the details.
 - **Forward Engagement:** click a hostile fleet, then ENGAGE: one of her own fighter wings races out and pins it for

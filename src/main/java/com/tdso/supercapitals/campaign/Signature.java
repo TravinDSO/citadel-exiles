@@ -7,10 +7,9 @@ import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.util.Misc;
 
 /**
- * The Pale Wake. Since the rift, the Citadel bleeds an electromagnetic wake that matches the one signature found in
- * the logs of fringe colonies that went silent. Every faction takes her for whatever did that, so in the wormhole
- * start every faction is locked at Vengeful toward the player until {@link #clear} is called (meant for a later
- * event: finding and destroying the real source).
+ * The Pale Wake mark. A spore came through the rift with the Citadel and collapsed her arrival system's star
+ * (wake.GroundZero); every faction takes her for the source. From that collapse ({@link #arm}) every faction is
+ * locked at Vengeful toward the player until {@link #clear} is called (the win: the Wake wiped out).
  *
  * Only shadow ports deal with her: every free port, and every pirate or independent market. There she can dock
  * for repairs, trade and hire, and the freighter can trade.
@@ -22,10 +21,30 @@ public final class Signature {
 
     public static final String THREAT = "the Pale Wake";
     public static final String CLEARED_KEY = "tdso_signature_cleared";
+    /**
+     * Set by a new wormhole start: nobody blames her yet. The arrival system's darkstar collapse (GroundZero) arms
+     * the mark. Older saves don't have the key, so they stay marked.
+     */
+    public static final String PENDING_KEY = "tdso_signature_pending";
 
-    /** True while every faction treats her as the Pale Wake: wormhole start, not cleared yet. */
+    /** True while every faction treats her as the Pale Wake: wormhole start, armed, not cleared yet. */
     public static boolean active() {
-        return Restoration.isWormholeStart() && !cleared();
+        return Restoration.isWormholeStart() && !cleared() && !pending();
+    }
+
+    public static boolean pending() {
+        try {
+            return Boolean.TRUE.equals(Global.getSector().getPersistentData().get(PENDING_KEY));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** Arms the mark: from now on every faction is hostile. */
+    public static void arm() {
+        Global.getSector().getPersistentData().remove(PENDING_KEY);
+        enforce();
+        SignatureIntel.ensure();
     }
 
     public static boolean cleared() {

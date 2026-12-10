@@ -49,6 +49,14 @@ public class WakeState {
     public int supernovas;
     public final List<String> destroyedSystems = new ArrayList<>();
 
+    /** Ground zero countdown (see GroundZero): the arrival system, null when none runs. Missing in older saves. */
+    public String gzSystemId;
+    /** Ground zero days already played (0..5) and days counted since the briefing. */
+    public int gzStage;
+    public float gzDays;
+    /** The arrival system's light before the star began to dim (ARGB), 0 if not dimmed yet. */
+    public int gzLight;
+
     /** A system whose star collapsed. Saved; created lazily so older saves load. */
     public static class DarkInfo {
         public String systemId;

@@ -53,7 +53,7 @@ public class WakeScript implements EveryFrameScript {
         if (sector.isInNewGameAdvance() || !running()) return;
         WakeState st = WakeState.get();
         try {
-            if (!st.seeded) seed(st);
+            if (!st.seeded) seed(st, true);
             if (!looksRefreshed) {
                 looksRefreshed = true;   // star looks are not reliably kept in the save: re-apply once per load
                 Darkstar.refreshAll();
@@ -66,6 +66,7 @@ public class WakeScript implements EveryFrameScript {
                 carriers(st);
             }
             Swarms.advance(st, days);
+            GroundZero.advance(st, days);
             dayAcc += days;
             if (dayAcc < 1f) return;
             dayAcc -= 1f;
@@ -77,7 +78,8 @@ public class WakeScript implements EveryFrameScript {
 
     // ---- seeding ----
 
-    static void seed(WakeState st) {
+    /** Seeds 2-3 far systems. With groundZero, also starts the five-day fall of the system the player is in. */
+    static void seed(WakeState st, boolean groundZero) {
         st.seeded = true;
         java.util.Random r = st.rng();
         List<StarSystemAPI> pool = new ArrayList<>();
@@ -112,13 +114,11 @@ public class WakeScript implements EveryFrameScript {
             for (int i = 0; i < n && i < ps.size(); i++) st.infect(ps.get(i), "seeded at start");
         }
         // Ground zero: the system the Citadel arrived in, where the Wake came through with her.
-        if (here instanceof StarSystemAPI && ((StarSystemAPI) here).getStar() != null) {
-            StarSystemAPI start = (StarSystemAPI) here;
-            for (PlanetAPI p : WakeState.planets(start)) st.infect(p, "ground zero");
-            Darkstar.collapse(st, start, false, false);
-            WakeState.SysInfo info = st.systems.get(start.getId());
-            if (info != null) info.swarmTimer = WakeConfig.START_SWARM_GRACE_DAYS;
-            Global.getLogger(WakeScript.class).info("tdso wake: start system " + start.getName() + " is a darkstar");
+        // It falls over five days (GroundZero), then every faction blames the Citadel.
+        if (groundZero && here instanceof StarSystemAPI && ((StarSystemAPI) here).getStar() != null) {
+            GroundZero.start(st, (StarSystemAPI) here);
+        } else if (groundZero) {
+            Signature.arm();   // no star to collapse: mark her at once
         }
         Global.getLogger(WakeScript.class).info("tdso wake: seeded " + picked.size() + " systems");
         WakeIntel.ensure();
