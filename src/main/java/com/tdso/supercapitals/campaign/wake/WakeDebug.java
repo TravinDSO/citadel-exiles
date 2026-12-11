@@ -110,8 +110,8 @@ public class WakeDebug implements InteractionDialogPlugin {
         o.addOption("Purge every planet here", "cure");
         o.addOption("Finish the current purge now", "purgeNow");
         o.addOption("Seed again (2-3 new systems)", "seed");
-        o.addOption("Start the 5-day ground zero countdown here", "gzStart");
-        o.addOption("Ground zero: skip to the next day", "gzSkip");
+        o.addOption("Start the 10-day ground zero countdown here", "gzStart");
+        o.addOption("Ground zero: skip to the next step", "gzSkip");
         o.addOption("Check the win now", "win");
         o.addOption("Clear the whole Wake now (all planets, swarms, carriers), then check the win", "clearAll");
         o.addOption("Repair the fleet: hull, armor, CR, full fuel, +2000 supplies", "repairShips");
@@ -214,7 +214,7 @@ public class WakeDebug implements InteractionDialogPlugin {
                 break;
             case "gzStart":
                 GroundZero.start(st, s);
-                t.addPara("Ground zero countdown started in " + s.getName() + ". Day 1 comes tomorrow.");
+                t.addPara("Ground zero countdown started in " + s.getName() + ". The first step comes on day 2.");
                 break;
             case "gzSkip":
                 if (GroundZero.running(st)) {

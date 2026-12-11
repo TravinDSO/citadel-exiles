@@ -32,15 +32,15 @@ Mark each box when the test passes.
 | Finish the current purge now | Ends a running purge |
 | Seed again (2-3 new systems) | Starts new infections |
 | Check the win now | Runs the win check |
-| Start the 5-day ground zero countdown here | Restarts the arrival countdown in this system |
-| Ground zero: skip to the next day | The next countdown day plays when the menu closes |
+| Start the 10-day ground zero countdown here | Restarts the arrival countdown in this system |
+| Ground zero: skip to the next step | The next countdown step plays when the menu closes |
 | Clear the whole Wake now | Purges every planet, removes all swarms, cleans all carriers, then checks the win |
 | Repair the fleet | Hull, armor, CR, full fuel, +2000 supplies |
 | Repair every Citadel system | Jump drive, bays, utilities |
 
 ## Already confirmed
 
-- [x] Start system is a darkstar on a new game, with all planets infected. (Before the countdown change: now it falls over 5 days.)
+- [x] Start system is a darkstar on a new game, with all planets infected. (Before the countdown change: now it falls over 10 days.)
 - [x] Purge of an empty planet: dialog closes, bombard animation plays, green haze clears.
 - [x] Start system can be cured (beacon + all planets clean → relight).
 - [x] Collapse plays the blast and infects nearby systems.
@@ -48,19 +48,20 @@ Mark each box when the test passes.
 
 ## Ground zero countdown (new game)
 
-The arrival system falls over 5 days. Day 1 starts 1 day after the XO's briefing closes.
+The arrival system falls over 10 days, counted from when the XO's briefing closes. A step plays every 2 days.
 
 1. Start a new game with the wormhole start. Stay in the arrival system.
-- [x] Factions are not hostile before day 5. The briefing tells the new story.
-- [x] Day 1: a dialog. One planet gets the green haze.
-- [x] Day 2: a dialog. Every planet has the haze.
-- [x] Day 3: a dialog. 1 or 2 spore swarms appear. They do not chase you.
-- [x] Day 4: a dialog. The system gets darker.
-- [x] Day 5: a dialog shows first. When you close it, the star collapses with the blast. Your fleet takes no damage.
-- [x] After day 5: every faction is hostile. Intel shows "Marked: the Pale Wake".
-2. Start another new game. Leave the system before day 5 (or use the debug countdown in a system, then leave).
-- [x] No dialogs. Small log messages only.
-- [x] The system still becomes a darkstar on day 5, and factions turn hostile.
+- [ ] Factions are not hostile before day 10. The briefing tells the new story.
+- [ ] Day 2: a dialog. One planet gets the green haze.
+- [ ] Day 4: a dialog. Every planet has the haze.
+- [ ] Day 6: a dialog. 1 small spore ship appears. It does not chase you.
+- [ ] Day 8: a dialog. The system gets darker.
+- [ ] Day 10: a dialog shows first. When you close it, the star collapses with the blast. Your fleet takes no damage.
+- [ ] Day 11: a summary dialog explains the darkstar (dark, half sensors, spore drift, swarms, spread, what to do). It shows even if you left the system.
+- [ ] After day 10: every faction is hostile. Intel shows "Marked: the Pale Wake".
+2. Start another new game. Leave the system before day 10 (or use the debug countdown in a system, then leave).
+- [ ] No dialogs. Small log messages only.
+- [ ] The system still becomes a darkstar on day 10, and factions turn hostile.
 3. About 60 days later:
 - [x] The day 3 swarms start to chase you.
 
@@ -123,6 +124,7 @@ The arrival system falls over 5 days. Day 1 starts 1 day after the XO's briefing
 - [x] Far from the star, the system is hard to see.
 - [x] Infected planets, ships and beacons give a small light.
 - [x] Spore rocks in battle hit ships and do damage.
+- [ ] In a darkstar system, the sensor range tooltip shows a "Darkstar" x0.5. Fleets see you later.
 
 ### 10. Save and load
 1. Save while a darkstar is relighting. Load the save.

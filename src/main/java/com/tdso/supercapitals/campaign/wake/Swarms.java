@@ -101,13 +101,18 @@ public final class Swarms {
     }
 
     public static CampaignFleetAPI spawn(StarSystemAPI s, Random r) {
+        return spawn(s, r, WakeConfig.SWARM_SHIPS_MIN + r.nextInt(WakeConfig.SWARM_SHIPS_MAX - WakeConfig.SWARM_SHIPS_MIN + 1),
+                WakeConfig.SWARM_VARIANTS);
+    }
+
+    /** A swarm of this many ships, drawn from these variants (frigates only). */
+    public static CampaignFleetAPI spawn(StarSystemAPI s, Random r, int ships, String[] variants) {
         CampaignFleetAPI f = Global.getFactory().createEmptyFleet(WakeConfig.FACTION, "Spore Swarm", true);
         List<String> pool = new ArrayList<>();
-        for (String v : WakeConfig.SWARM_VARIANTS) {
+        for (String v : variants) {
             if (Global.getSettings().doesVariantExist(v)) pool.add(v);
         }
         if (pool.isEmpty()) pool.add("wolf_Assault");
-        int ships = WakeConfig.SWARM_SHIPS_MIN + r.nextInt(WakeConfig.SWARM_SHIPS_MAX - WakeConfig.SWARM_SHIPS_MIN + 1);
         for (int i = 0; i < ships; i++) {
             FleetMemberAPI m = Global.getFactory().createFleetMember(FleetMemberType.SHIP, pool.get(r.nextInt(pool.size())));
             if (!m.isFrigate()) continue;   // small ships only

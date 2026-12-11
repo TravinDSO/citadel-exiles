@@ -56,6 +56,10 @@ public class WakeState {
     public float gzDays;
     /** The arrival system's light before the star began to dim (ARGB), 0 if not dimmed yet. */
     public int gzLight;
+    /** The fallen arrival system, while its darkstar summary is still to show (a day after the collapse). */
+    public String gzSummarySystemId;
+    /** Game clock timestamp of the arrival system's collapse. */
+    public long gzCollapsedAt;
 
     /** A system whose star collapsed. Saved; created lazily so older saves load. */
     public static class DarkInfo {

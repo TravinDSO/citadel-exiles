@@ -56,6 +56,8 @@ public final class WakeConfig {
     /** Days before the start system (ground zero) spawns its first swarm. */
     public static final float START_SWARM_GRACE_DAYS = 60f;
     public static final String ROCK_TAG = "tdso_spore_rock";
+    /** In a full darkstar, every fleet's sensor range and the range it is seen from (like a nebula). Fades as it relights. */
+    public static final float DARK_SENSOR_MULT = 0.5f, DARK_DETECTED_MULT = 0.5f;
     /** The fake structure an infected colony gets: vanilla tactical bombardment can target it. */
     public static final String SPORE_COLONY = "tdso_spore_colony";
 
