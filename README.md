@@ -35,8 +35,8 @@ progress breaks that save.
   rift barely alive and short of crew, with nothing else in the fleet, 100 supplies and dry tanks. Her jump
   drive, fuel skimmer, scout hangar, mining rig, freighter bay, survey suite, drill hall, picket control and
   forward engagement deck are broken too: repair them before using them. She fled her own galaxy one beacon
-  short of stopping the Pale Wake, and a spore came through the rift with her. Over five days it takes the
-  system she lands in (a story message each day while she stays): one planet, then all of them, then swarms,
+  short of stopping the Pale Wake, and a spore came through the rift with her. Over ten days it takes the
+  system she lands in (a story message every two days while she stays): one planet, then all of them, then swarms,
   then the star collapses into a darkstar. From then on every faction takes her for the source and is
   hostile, and only shadow ports (free ports, and pirate or independent stations) will deal with her.
 - **Mission:** *Citadel Trial* in the Missions menu, to try her in combat.
@@ -112,7 +112,7 @@ The killer of fringe colonies is real: a spore bloom that lives on planets and e
 - **Darkstars:** once every planet in a system is infected, the spores drain its star for a year, with alerts at 90
   and 30 days left. Then the star collapses into a darkstar: a black, green-veined husk. The blast seeds every
   clean system within 5 light-years. A darkstar system is almost pitch dark, lit only faintly by infected
-  planets, ships and beacons, and a belt of spore rocks drifts around the dead star.
+  planets, ships and beacons, and a belt of spore rocks drifts around the dead star. Like a nebula, the dark halves every fleet's sensor range and the range it is seen from.
 - **Swarms:** infected systems breed spore swarm fleets that raid nearby systems and hunt Wake Beacons. Cure
   their home system and they wither away.
 - **Purge:** bombard the spores off an empty planet from its dialog (costs fuel). On a colony, use vanilla

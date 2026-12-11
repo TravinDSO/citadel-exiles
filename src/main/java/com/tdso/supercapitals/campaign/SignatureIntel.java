@@ -50,7 +50,7 @@ public class SignatureIntel extends BaseIntelPlugin {
         Color h = Misc.getHighlightColor();
         Color bad = Misc.getNegativeHighlightColor();
         float pad = 10f;
-        info.addPara("A spore of %s came through the rift with us. In five days it took the system we arrived in "
+        info.addPara("A spore of %s came through the rift with us. In ten days it took the system we arrived in "
                 + "and collapsed its star into a darkstar.", pad, h, "the Pale Wake");
         info.addPara("Every navy in the Sector saw the star die, and found a strange warship at its heart, her "
                 + "reactor bleeding the same low howl as the spores. Nobody here has seen the Wake before. Now they "

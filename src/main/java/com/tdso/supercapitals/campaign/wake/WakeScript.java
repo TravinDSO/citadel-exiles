@@ -64,6 +64,7 @@ public class WakeScript implements EveryFrameScript {
             if (scanAcc >= 0.1f) {
                 scanAcc = 0f;
                 carriers(st);
+                darkSensors(st);
             }
             Swarms.advance(st, days);
             GroundZero.advance(st, days);
@@ -78,7 +79,7 @@ public class WakeScript implements EveryFrameScript {
 
     // ---- seeding ----
 
-    /** Seeds 2-3 far systems. With groundZero, also starts the five-day fall of the system the player is in. */
+    /** Seeds 2-3 far systems. With groundZero, also starts the ten-day fall of the system the player is in. */
     static void seed(WakeState st, boolean groundZero) {
         st.seeded = true;
         java.util.Random r = st.rng();
@@ -114,7 +115,7 @@ public class WakeScript implements EveryFrameScript {
             for (int i = 0; i < n && i < ps.size(); i++) st.infect(ps.get(i), "seeded at start");
         }
         // Ground zero: the system the Citadel arrived in, where the Wake came through with her.
-        // It falls over five days (GroundZero), then every faction blames the Citadel.
+        // It falls over ten days (GroundZero), then every faction blames the Citadel.
         if (groundZero && here instanceof StarSystemAPI && ((StarSystemAPI) here).getStar() != null) {
             GroundZero.start(st, (StarSystemAPI) here);
         } else if (groundZero) {
@@ -122,6 +123,30 @@ public class WakeScript implements EveryFrameScript {
         }
         Global.getLogger(WakeScript.class).info("tdso wake: seeded " + picked.size() + " systems");
         WakeIntel.ensure();
+    }
+
+    // ---- darkstar sensors ----
+
+    private static final String DARK_MOD = "tdso_darkstar";
+
+    /**
+     * A few times a day: every fleet in a darkstar system sees less far and is seen from less far, like in a nebula.
+     * The mods are temporary, so they lapse on their own once a fleet leaves (or the star relights).
+     */
+    static void darkSensors(WakeState st) {
+        for (WakeState.DarkInfo d : st.darkstars().values()) {
+            StarSystemAPI s = WakeState.system(d.systemId);
+            if (s == null) continue;
+            float dark = st.darkness(s);
+            if (dark <= 0.01f) continue;
+            float sensor = 1f - (1f - WakeConfig.DARK_SENSOR_MULT) * dark;
+            float detected = 1f - (1f - WakeConfig.DARK_DETECTED_MULT) * dark;
+            for (CampaignFleetAPI f : s.getFleets()) {
+                f.getStats().addTemporaryModMult(0.2f, DARK_MOD + "_sensor", "Darkstar", sensor, f.getStats().getSensorRangeMod());
+                f.getStats().addTemporaryModMult(0.2f, DARK_MOD + "_detected", "Darkstar", detected,
+                        f.getStats().getDetectedRangeMod());
+            }
+        }
     }
 
     // ---- carriers ----
