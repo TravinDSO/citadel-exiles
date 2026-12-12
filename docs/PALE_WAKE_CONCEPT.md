@@ -146,3 +146,163 @@ destroys anything:
   exists at colonies: uninhabited planets have no bombardment menu at all (MarketCMD checks
   `isPlanetConditionMarketOnly`). The purge text and picture will match vanilla's bombardment.
 - The hyperspace remnant nebula (revision 1) goes away: nothing is destroyed, so there is no scar to show.
+
+## Revision 3 (2026-12-12, proposed, not built): only the Citadel can end it
+
+Status: design direction for discussion. Nothing here is built. It replaces the win condition and reshapes
+the loop; purging, beacons and darkstars stay, but as early tools rather than the whole game.
+
+### The problem with revisions 1-2
+
+The cure is a checklist: purge every planet, install a beacon, repeat until the map is clean. Nothing in it
+needs the Citadel. Any fleet with fuel and a beacon could do it, so the player is the galaxy's janitor, and
+the work gets more repetitive as the Wake grows instead of less.
+
+### The X
+
+> You command the one ship that came through the rift with the Pale Wake. Her reactor hums the same song as
+> the plague, so every navy hunts her, and only she can hear it, follow it and silence it.
+
+Test for every feature: does it make the Citadel more singular, or the Wake more of a mind to outthink? If
+neither, it is cut or postponed.
+
+### Pillar 1: the Citadel is uniquely capable
+
+The reactor's shared signature stops being only a curse. It is also why she is the only answer.
+
+- **She hears the Wake.** Her reactor resonates with it. She alone detects dormant spores, hidden carriers and
+  the hive's structure. The beacon lights become a reading that only her reactor can take, not a device any
+  fleet could build and use.
+- **She sings back.** A reactor resonance ability: stuns, lures or splits spore growth and swarms. It costs
+  reactor strain and makes her signature louder, which draws hunters. No other ship has it.
+- **She gets inside.** Wake strongholds deep in darkstars sit behind a membrane only her signature can pass.
+  Navies physically cannot follow. That is why the factions end up needing her even while they hunt her.
+- **Optional twist.** The Wake did not just come with her; it came through because of her reactor. The
+  navies are half right, so "only you can end it" is responsibility, not convenience.
+
+### Pillar 2: hunt the mind, not the mess
+
+- The Wake has structure: a few **Hearts** (hive nodes). Each Heart drives a network of infected systems.
+- Killing a Heart withers its whole network over weeks: spread stops, swarms wither, drains slow and stop.
+- Choosing which Heart to hit, and when, is the strategic decision. It replaces mopping up every planet.
+- Each Heart is a distinct set-piece: a different darkstar, a different defence, a different way in. A
+  handful of memorable assaults instead of forty identical purges.
+- Hearts are hidden. Finding one takes listening with the reactor, scouting and triangulating beacon readings.
+
+### Pillar 3: the grind is handed off
+
+- Once the Citadel proves the cure works (a captured sample, a beacon schematic) to a willing party, that
+  party starts purging and building beacons itself. Smugglers and free ports first, then one navy.
+- Allied factions handle leftover infection on their own. The player's role grows from exile, to the one who
+  knows, to the one who leads the response.
+- The grind shrinks as the story advances. That is the reverse of revisions 1-2.
+
+### Pillar 4: the Wake adapts
+
+- It counters the player's habits. Leaning on beacons makes swarms hunt beacons. Leaning on fighters brings
+  spore clouds that eat fighters. Purging everything makes it go dormant and hide, so it must be heard out.
+- Each act adds a behaviour: spreading, then hiding, then hunting the Citadel directly.
+
+### Story arc: one new verb per act
+
+| Act | Verb | What the player does | What changes |
+|---|---|---|---|
+| 1 | Survive | Ground zero, hunted, scouting, learning what the Wake is | Mostly built today |
+| 2 | Prove it | Capture evidence, find one faction that listens, hand over the cure | Allies start the mop-up |
+| 3 | Hunt the Hearts | Locate and assault Hearts inside darkstars; only the Citadel can enter | Networks wither one by one |
+| 4 | Close the rift | Return to where she came in and end the source | The win, at a price |
+
+The ending costs something real: tuning her reactor away from the Wake's song for good. That lifts the
+curse but also takes the gifts (hearing, resonance). The player chooses.
+
+### What stays, what changes
+
+- **Stays:** purging, beacons, darkstars, Spore Blight, swarms, carriers, ground zero.
+- **Changes:** the win is no longer "every trace gone". It is "every Heart dead and the rift closed", after
+  which allied factions finish the cleanup.
+- **New work:** the Heart structure and its networks; the resonance ability; faction hand-off and trust; act
+  gates; the Heart set-pieces; the adaptive behaviours; the ending choice.
+
+### Open questions
+
+- How many Hearts, and are they fixed at game start or spawned as the Wake grows?
+- What exactly is proof in Act 2, and which faction listens first? How does that sit with the hostility lock?
+- How is "only the Citadel can enter" enforced in play, and what stops it feeling like an arbitrary key?
+- Does the resonance ability work in combat, on the campaign map, or both?
+- What happens if the Citadel is lost? (Today she is the run.)
+- How much of revisions 1-2 becomes dead weight once Hearts exist?
+
+## Revision 3 review (2026-12-12): what to change before building
+
+An adversarial review of Revision 3 (Codex, GPT-6.3, high effort) is saved in full in
+[PALE_WAKE_REV3_CODEX_REVIEW.md](PALE_WAKE_REV3_CODEX_REVIEW.md). Verdict: do not build Revision 3 as written.
+This section keeps what we accept from it and where we disagree.
+
+### Accepted problems
+
+- **Hearts are still janitor work at a bigger scale.** Find, travel, fight, kill, repeat. Each Heart needs a
+  different objective (not just a different look), and killing one must change what the rest of the Wake can
+  do, so the order is a real choice of which war to fight. Forecast those consequences in Intel.
+- **The membrane is a keycard.** "Only her frequency opens it" fails obvious questions (why can't anyone record
+  the frequency?). Cut it.
+- **The plan barely uses the ship.** A frigate with the same reactor powers would carry the plot. Decisive
+  operations must need what only a mobile fortress has: the air group, the armour, Damage Control Parties,
+  flak and the jump drive, all at once.
+- **The ending is a fake choice.** Losing the power to hear the Wake after the Wake is gone costs nothing. Use
+  the sacrifice the opening already sets up: the crew wants to go home.
+- **"Adapts to you" punishes playing the mod.** An enemy that eats fighters undercuts a carrier mod.
+  Adaptations should open new ways to use the carrier, be visible and few, and never be a hidden score.
+- **Contradictions with what is built:** the briefing says the rift has closed; the crew already knows the
+  beacon cure from home; the win message says the signature "was never the killer"; and today, curing a
+  colony means bombarding it, which cannot earn trust.
+- **Separate the story from the simulation.** The current win freezes the outbreak simulation, so any cleanup
+  left for allies would stall. States: outbreak, severed, recovery, resolved; the hostility lock separate.
+- **Every infection, carrier and swarm needs an owning Heart id**, with fixed Hearts made at game start. Never
+  spawn more mandatory Hearts because the player took too long.
+- **Bound the outbreak.** A player who ignores the Wake for cycles must not drown in it, and a player who
+  clears everything early must not break the story. Never gate progress on a count of cleaned planets.
+- **No single point of failure.** Several witnesses, persistent knowledge rather than one cargo item, and a
+  harder solo route if every government stays hostile.
+- **Loss of the Citadel near a Heart** must never strand the wreck or soft-lock the run.
+
+### The direction we prefer: the Citadel is the missing Heart
+
+From the review's alternative. The crossing made the Citadel part of the Wake's nervous system: a Heart it
+cannot control. That explains the shared signature, why she can sense the network, why it seeks her and why
+navies cannot copy her.
+
+- **Her power is deception: she can make the Wake believe a lie.** One campaign ability (Broadcast) spending
+  the existing jump-drive charge, not a new resource: Listen (reveal a link, predict a migration), Summon (draw
+  swarms onto herself), Redirect (send them elsewhere; the Wake starts to suspect), Sever (force a node into a
+  vulnerable state).
+- **Proof is witnessed sacrifice.** Summon an attack onto the Citadel to save a colony while its people watch.
+- **Navies stay capable.** They can fight swarms and contain outbreaks; only she can end it.
+- **The finale:** the beacon cure from home was missing one part, a node that can give an order from inside the
+  network. That is her. She holds position at ground zero and transmits while the Wake throws everything at
+  her: fighters, flak, armour, damage control and the committed jump drive all matter. Retreat is allowed.
+- **The choice:** both endings save this Sector. Seal the connection (exile, full jump drive), or send the cure
+  home (the crew keeps its promise, at the cost of part of her jump capability).
+- **Commit to the responsibility twist.** She did bring the Wake through, fleeing extermination without knowing.
+  The ending acknowledges the damage instead of declaring her innocent. Navies can thank her and still demand
+  accountability: rebuild reputation from a baseline adjusted by what she did in exile.
+
+### Where we disagree with the review
+
+- **Its smallest version is still too big** (two Hearts, a four-use ability, a contact system, a battle
+  framework, two endings). Build one Heart-style operation first, play it, and only then commit to the rest.
+  This is the review's own closing test: can one operation make the player feel they command the Citadel in a
+  way a bigger vanilla fleet could not?
+- **The Listener Heart** (bait it with contradictory signals) is clever but likely hard to read in play. Keep
+  it on paper until the first operation proves out.
+
+### Fixed in the current build from the review
+
+- Carriers were cleaned after any battle the player was in, even a loss. Now only a win cleans them.
+- The hostility lock paused while the Citadel was mothballed, stored or lost. It now always runs.
+- A destroyed beacon permanently used up a stable location. It now gives it back.
+- The Wake debug cheat (and its Intel reveal) was on by default. Now off.
+
+### Next step
+
+Prototype one operation: Summon at a threatened colony, using jump charge, with the Citadel holding while the
+colony watches. Play it before building Hearts, Acts or endings.
