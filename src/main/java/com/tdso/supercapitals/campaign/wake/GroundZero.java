@@ -157,7 +157,7 @@ public final class GroundZero {
         st.gzSystemId = null;
         for (PlanetAPI p : WakeState.planets(s)) st.infect(p, "ground zero, day 10");
         if (st.gzLight != 0) s.setLightColor(new Color(st.gzLight, true));   // the darkstar keeps the true light
-        Darkstar.collapse(st, s, here, false, false);
+        Darkstar.collapse(st, s, here, false, false, true);
         WakeState.SysInfo info = st.systems.get(s.getId());
         if (info != null && info.swarmTimer > WakeConfig.SWARM_SPAWN_EVERY_DAYS) info.swarmTimer = WakeConfig.SWARM_SPAWN_EVERY_DAYS;
         Signature.arm();

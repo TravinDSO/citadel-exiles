@@ -68,22 +68,43 @@ public class SystemPickerDialog implements InteractionDialogPlugin {
         } else {
             range = CitadelOps.SCOUT_RANGE_LY;
             text.addPara("Flight control has a scout wing ready. It can reach systems within %s, survey the "
-                    + "target and come back.", h, (int) range + " light-years");
+                    + "target and come back. Systems with a scout report on file are left off the list.", h,
+                    (int) range + " light-years");
         }
 
         List<StarSystemAPI> systems = CitadelOps.systemsInRange(fleet, range);
+        int scoutedHidden = 0;
+        if (mode == Mode.SCOUT) {
+            for (java.util.Iterator<StarSystemAPI> it = systems.iterator(); it.hasNext(); ) {
+                if (ScoutReportIntel.forSystem(it.next()) != null) {
+                    it.remove();
+                    scoutedHidden++;
+                }
+            }
+        }
         StarSystemAPI here = fleet.getStarSystem();
         if (mode == Mode.SCOUT && here != null) {
-            String label = "This system: " + here.getBaseName();
-            if (ScoutReportIntel.forSystem(here) != null) label += " - scouted";
+            ScoutSweep.Unknowns u = ScoutSweep.unknowns(here);
+            String what = unknownsText(u);
+            String label = "This system: " + here.getBaseName() + " - " + what;
+            text.addPara("Sensor read on %s: %s.", u.any() ? h : Misc.getGrayColor(),
+                    here.getBaseName(), what);
+            if (u.hidden > 0) {
+                text.addPara("Each pass uncovers a hidden object it flies near about half the time (rare finds a "
+                        + "quarter), so another pass can still pay off.", Misc.getGrayColor());
+            }
             opts.addOption(label, here.getId());
             opts.setTooltip(here.getId(), "Sweep the system the fleet is in. The wing flies a loop and reports "
                     + "as it goes: salvage, derelicts, caches, structures and planets worth working are marked on the "
                     + "map; hidden ones are uncovered with luck, so it can take several passes. Hostile fleets and "
                     + "stations are uncovered but kept clear of, and if anything chases the wing it runs straight "
                     + "home. Also a preliminary survey of every planet.");
-        } else if (systems.isEmpty()) {
-            text.addPara("No star systems in range.", bad);
+        }
+        if (systems.isEmpty() && (mode == Mode.JUMP || here == null)) {
+            text.addPara(scoutedHidden > 0 ? "Every system in range has already been scouted."
+                    : "No star systems in range.", bad);
+        } else if (systems.isEmpty() && scoutedHidden > 0) {
+            text.addPara("Every other system in range has already been scouted.", Misc.getGrayColor());
         }
         int n = 0;
         for (StarSystemAPI s : systems) {
@@ -109,6 +130,18 @@ public class SystemPickerDialog implements InteractionDialogPlugin {
         }
         opts.addOption("Cancel", CANCEL);
         opts.setShortcut(CANCEL, org.lwjgl.input.Keyboard.KEY_ESCAPE, false, false, false, true);
+    }
+
+    /** "3 hidden objects (1 rare), 2 unsurveyed planets", or "nothing left to find". */
+    private static String unknownsText(ScoutSweep.Unknowns u) {
+        if (!u.any()) return "nothing left to find";
+        List<String> parts = new java.util.ArrayList<>();
+        if (u.hidden > 0) {
+            parts.add(u.hidden + " hidden object" + (u.hidden == 1 ? "" : "s")
+                    + (u.rare > 0 ? " (" + u.rare + " rare)" : ""));
+        }
+        if (u.unsurveyed > 0) parts.add(u.unsurveyed + " unsurveyed planet" + (u.unsurveyed == 1 ? "" : "s"));
+        return String.join(", ", parts);
     }
 
     private static boolean hasRealMarket(StarSystemAPI s) {

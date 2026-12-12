@@ -326,20 +326,31 @@ public class CitadelOps {
         }
     }
 
-    /** Fuel a day a star yields to skimming, by type: hotter, more energetic stars give more. */
+    /**
+     * Fuel a day a star yields to skimming, by type: hotter, more energetic stars give more. Rows are
+     * {type-id fragment, display name, fuel a day}, checked in order (so "blue_supergiant" is matched before
+     * "blue_giant"). One table for skimming, the duty text and the Fuel Skimming intel.
+     */
+    public static final Object[][] STAR_SKIM_RATES = {
+            {"black_hole", "Black hole", 0f},
+            {"neutron", "Neutron star", 32f},
+            {"blue_supergiant", "Blue supergiant", 28f},
+            {"blue_giant", "Blue giant", 24f},
+            {"red_supergiant", "Red supergiant", 20f},
+            {"red_giant", "Red giant", 20f},
+            {"white", "White dwarf", 20f},
+            {"yellow", "Yellow star", SKIM_STAR_PER_DAY},
+            {"orange", "Orange star", 14f},
+            {"red_dwarf", "Red dwarf", 10f},
+            {"brown", "Brown dwarf", 8f},
+            {"nebula", "Nebula (no star)", 6f},
+    };
+
     public static float skimRate(PlanetAPI star) {
         String t = star == null || star.getTypeId() == null ? "" : star.getTypeId().toLowerCase();
-        if (t.contains("black_hole")) return 0f;
-        if (t.contains("neutron")) return 32f;
-        if (t.contains("blue_supergiant")) return 28f;
-        if (t.contains("blue_giant")) return 24f;
-        if (t.contains("red_giant") || t.contains("red_supergiant")) return 20f;
-        if (t.contains("white")) return 20f;
-        if (t.contains("yellow")) return SKIM_STAR_PER_DAY;
-        if (t.contains("orange")) return 14f;
-        if (t.contains("red_dwarf")) return 10f;
-        if (t.contains("brown")) return 8f;
-        if (t.contains("nebula")) return 6f;
+        for (Object[] row : STAR_SKIM_RATES) {
+            if (t.contains((String) row[0])) return (Float) row[2];
+        }
         return SKIM_STAR_PER_DAY;
     }
 

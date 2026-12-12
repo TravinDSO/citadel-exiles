@@ -14,6 +14,8 @@ public class WakeBattleListener extends BaseCampaignEventListener {
     @Override
     public void reportBattleFinished(CampaignFleetAPI primaryWinner, BattleAPI battle) {
         if (battle == null || !battle.isPlayerInvolved()) return;
+        // Only a win cleans them: a carrier that beat or drove off the player keeps its spores.
+        if (primaryWinner == null || !battle.isOnPlayerSide(primaryWinner)) return;
         for (CampaignFleetAPI f : battle.getNonPlayerSideSnapshot()) {
             if (WakeScript.isCarrier(f)) WakeScript.clean(f);
         }

@@ -37,6 +37,9 @@ public final class Beacons {
         return target instanceof PlanetAPI && ((PlanetAPI) target).isStar() && freeStableLocation(s) == null;
     }
 
+    /** On a beacon that replaced a stable location: the location comes back if the beacon is destroyed. */
+    static final String ON_STABLE_TAG = "tdso_beacon_on_stable";
+
     static SectorEntityToken freeStableLocation(StarSystemAPI s) {
         List<SectorEntityToken> list = s.getEntitiesWithTag(Tags.STABLE_LOCATION);
         return list.isEmpty() ? null : list.get(0);
@@ -55,6 +58,7 @@ public final class Beacons {
                 b.setLocation(target.getLocation().x, target.getLocation().y);
             }
             s.removeEntity(target);
+            b.addTag(ON_STABLE_TAG);
         } else {
             float r = target.getRadius() * 2f + 800f;
             b.setCircularOrbitPointingDown(target, (float) (Math.random() * 360.0), r, 120f);
@@ -103,8 +107,24 @@ public final class Beacons {
         st.beacons.remove(sys);
         st.beaconHull.remove(b.getId());
         st.beaconLights.remove(b.getId());
+        if (b.hasTag(ON_STABLE_TAG)) restoreStableLocation(b);
         b.getContainingLocation().removeEntity(b);
         WakeScript.alert("The swarms destroyed the Wake Beacon in " + name + ". The system is open to infection again.");
+    }
+
+    /** Puts a stable location back where the beacon was, on the same orbit. */
+    private static void restoreStableLocation(SectorEntityToken b) {
+        try {
+            SectorEntityToken loc = b.getContainingLocation().addCustomEntity(null, null,
+                    com.fs.starfarer.api.impl.campaign.ids.Entities.STABLE_LOCATION, Factions.NEUTRAL);
+            if (b.getOrbit() != null) {
+                loc.setOrbit(b.getOrbit().makeCopy());
+            } else {
+                loc.setLocation(b.getLocation().x, b.getLocation().y);
+            }
+        } catch (Throwable t) {
+            Global.getLogger(Beacons.class).warn("tdso wake: could not restore the stable location", t);
+        }
     }
 
     /** Each beacon's eight lights: brighter for a closer, further-along infected system in that direction. */

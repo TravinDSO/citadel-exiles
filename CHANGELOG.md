@@ -3,6 +3,22 @@
 [DESIGN.md](DESIGN.md) has the details and numbers for every version.
 
 ## Unreleased
+- **Fix: carriers cleaned on a loss.** Beating a spore carrier cleans it; losing to one no longer does.
+- **Fix: the mark held only while the Citadel was active.** The every-faction-hostile lock now holds even when
+  she is mothballed, stored or lost.
+- **Fix: lost beacons used up stable locations.** A beacon built on a stable location gives it back when the
+  swarms destroy it (beacons installed before this version do not).
+- **Wake debug cheat off by default.** Set `"tdso_wakeDebug": true` in `data/config/settings.json` to get
+  Ctrl+Shift+W back for testing.
+- **Scout picker shows only new ground.** Systems with a scout report on file are left off the scout list. The
+  current system shows what is still hidden there (hidden objects, how many are rare, and unsurveyed planets), so
+  you can judge whether another pass is worth it.
+- **Darkstar cards in Major events.** Every darkstar collapse now posts a card under Intel > Major events, with
+  the date, the system on the map and the systems its spores swept into. Ground zero gets its own card, marked
+  important. A card notes when its star has relit.
+- **Fuel Skimming intel.** A new Fleet log entry, *Citadel: Fuel Skimming*, explains how to skim and lists the
+  fuel a day from every source: gas giant 30, ice giant 20, and each star type from neutron star (32) down to
+  nebula (6); black holes give none.
 - **Fix: snap back to the rift.** On a new game the Citadel sometimes jumped back to the rift just as it
   faded, before the briefing. She now holds where the throw leaves her until the briefing opens.
 

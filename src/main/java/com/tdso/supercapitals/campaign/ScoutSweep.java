@@ -429,6 +429,40 @@ public final class ScoutSweep {
         return null;
     }
 
+    /** What a sweep of a system could still turn up, for the scout picker. */
+    public static final class Unknowns {
+        /** Hidden objects worth reporting (salvage, derelicts, debris, pods, structures). */
+        public int hidden;
+        /** Of those, the rare ones (caches, coronal taps, cryosleepers): found less often. */
+        public int rare;
+        /** Planets without even a preliminary survey. */
+        public int unsurveyed;
+
+        public boolean any() {
+            return hidden > 0 || unsurveyed > 0;
+        }
+    }
+
+    /** Counts what is still hidden in a system: the same objects a sweep rolls for, and planets it would survey. */
+    public static Unknowns unknowns(StarSystemAPI sys) {
+        Unknowns u = new Unknowns();
+        if (sys == null) return u;
+        for (SectorEntityToken e : sys.getAllEntities()) {
+            if (e instanceof CampaignFleetAPI || e instanceof AsteroidAPI) continue;
+            if (e instanceof PlanetAPI) {
+                PlanetAPI p = (PlanetAPI) e;
+                MarketAPI m = p.getMarket();
+                if (!p.isStar() && m != null && m.getSurveyLevel() == MarketAPI.SurveyLevel.NONE) u.unsurveyed++;
+                continue;
+            }
+            Kind k = kind(e);
+            if (k == null || !hidden(e)) continue;
+            u.hidden++;
+            if (k.rare) u.rare++;
+        }
+        return u;
+    }
+
     /** Planets: reported (never marked) when unsurveyed, minable or good for skimming. */
     private static Kind planetKind(PlanetAPI p) {
         if (p.isStar()) return null;

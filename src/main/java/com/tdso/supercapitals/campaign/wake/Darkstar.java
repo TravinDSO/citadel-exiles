@@ -51,8 +51,14 @@ public final class Darkstar {
         collapse(st, s, blast, seedNeighbors, blast);
     }
 
-    /** As above; hurtPlayer false plays the blast without damaging the player's fleet (the ground zero collapse). */
+    /** As above; hurtPlayer false plays the blast without damaging the player's fleet. */
     public static void collapse(WakeState st, StarSystemAPI s, boolean blast, boolean seedNeighbors, boolean hurtPlayer) {
+        collapse(st, s, blast, seedNeighbors, hurtPlayer, false);
+    }
+
+    /** As above; groundZero marks the arrival system's collapse (the one that turns every faction hostile). */
+    public static void collapse(WakeState st, StarSystemAPI s, boolean blast, boolean seedNeighbors, boolean hurtPlayer,
+                                boolean groundZero) {
         if (s == null || st.darkstars().containsKey(s.getId())) return;
         WakeState.DarkInfo d = new WakeState.DarkInfo();
         d.systemId = s.getId();
@@ -74,6 +80,7 @@ public final class Darkstar {
         }
 
         int seeded = 0;
+        List<String> seededNames = new ArrayList<>();
         if (seedNeighbors) {
             for (StarSystemAPI o : Global.getSector().getStarSystems()) {
                 if (o == s || o.getStar() == null || o.hasTag(Tags.THEME_HIDDEN)) continue;
@@ -85,7 +92,10 @@ public final class Darkstar {
                 int n = WakeConfig.DARK_SEED_MIN + st.rng().nextInt(WakeConfig.DARK_SEED_MAX - WakeConfig.DARK_SEED_MIN + 1);
                 boolean any = false;
                 for (int i = 0; i < n && i < ps.size(); i++) any |= st.infect(ps.get(i), "darkstar collapse in " + s.getName());
-                if (any) seeded++;
+                if (any) {
+                    seeded++;
+                    seededNames.add(o.getName());
+                }
             }
         }
 
@@ -104,6 +114,7 @@ public final class Darkstar {
             Global.getSector().getCampaignUI().addMessage(text, Misc.getNegativeHighlightColor());
         }
         st.supernovas++;
+        DarkstarCollapseIntel.report(s, seededNames, groundZero);
         Global.getLogger(Darkstar.class).info("tdso wake: " + s.getName() + " collapsed into a darkstar, seeded "
                 + seeded + " systems, blast " + blast);
     }

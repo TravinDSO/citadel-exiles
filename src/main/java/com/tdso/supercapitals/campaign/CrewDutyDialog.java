@@ -213,7 +213,8 @@ public class CrewDutyDialog implements InteractionDialogPlugin {
                     + (int) CitadelOps.SKIM_ICE_GIANT_PER_DAY + "), or just outside a star's corona. Stars give fuel by "
                     + "type: brown dwarf 8, red dwarf 10, orange 14, yellow 16, white and red giant 20, blue giant 24, blue "
                     + "supergiant 28, neutron star 32; a black hole gives none. The richest source in reach is used, at "
-                    + "crew output. Beside a star you can skim while the jump drive charges.";
+                    + "crew output. Beside a star you can skim while the jump drive charges. The full table is in "
+                    + "Intel > Fleet log > Citadel: Fuel Skimming.";
         }
         if (CitadelOps.DUTY_DRILLS.equals(d)) {
             return "Anywhere. Raises the Citadel's combat readiness " + Math.round(CitadelOps.DRILL_CR_PER_DAY * 100f)

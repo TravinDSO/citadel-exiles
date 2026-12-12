@@ -17,6 +17,8 @@ import com.fs.starfarer.api.util.Misc;
 public class CitadelCampaignScript implements EveryFrameScript {
 
     private float dayAccumulator = 0f;
+    /** Separate clock for the hostility lock, which holds whether or not the Citadel is active in the fleet. */
+    private float lockAccumulator = 1f;
 
     public boolean isDone() {
         return false;
@@ -35,6 +37,14 @@ public class CitadelCampaignScript implements EveryFrameScript {
         ScoutMission.track(ops, days);
         ForwardEngagement.track(ops, days);
         TradeRun.get().advance(days);
+
+        // The mark is on the player, not on the hull: mothballing, storing or losing her must not lift it.
+        lockAccumulator += days;
+        if (lockAccumulator >= 1f) {
+            lockAccumulator = 0f;
+            Signature.enforce();
+            SignatureIntel.ensure();
+        }
         if (CitadelOps.findCitadel(fleet) == null) return;
 
         if (!ops.briefingShown && Restoration.isWormholeStart()) maybeShowBriefing(ops, amount);
@@ -123,10 +133,9 @@ public class CitadelCampaignScript implements EveryFrameScript {
     }
 
     private void daily(CampaignFleetAPI fleet, CitadelOps ops) {
-        Signature.enforce();
-        SignatureIntel.ensure();
         grantAbilities(false);
         RedLineIntel.ensure();
+        FuelSkimmingIntel.ensure();
         CrewDuties.daily(fleet, ops);
         picketUpkeep(fleet);
     }
